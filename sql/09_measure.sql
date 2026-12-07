@@ -1,0 +1,6 @@
+-- =============================================
+-- File     : 09_measure.sql
+-- Muc dich : Bat STATISTICS IO/TIME, goi SP tung kich ban de do hieu nang. Chay 2 lan: truoc va sau 07_indexes.sql.
+-- Phu trach: Phuc
+-- Thu tu   : Chay sau 06 (truoc 07), roi chay lai sau 07 de so sanh
+-- =============================================

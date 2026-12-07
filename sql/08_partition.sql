@@ -1,0 +1,6 @@
+-- =============================================
+-- File     : 08_partition.sql
+-- Muc dich : Phan vung (partition function / scheme) cho bang lon.
+-- Phu trach: Nguyen
+-- Thu tu   : 8
+-- =============================================

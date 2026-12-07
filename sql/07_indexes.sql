@@ -1,0 +1,6 @@
+-- =============================================
+-- File     : 07_indexes.sql
+-- Muc dich : Tao index de toi uu truy van.
+-- Phu trach: Phuc
+-- Thu tu   : 7
+-- =============================================

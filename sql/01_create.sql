@@ -1,0 +1,6 @@
+-- =============================================
+-- File     : 01_create.sql
+-- Muc dich : Tao database va cac bang (CREATE DATABASE / CREATE TABLE).
+-- Phu trach: Phuc
+-- Thu tu   : 1
+-- =============================================

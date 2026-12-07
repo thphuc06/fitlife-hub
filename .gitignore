@@ -1,0 +1,19 @@
+# Secrets / env
+.env
+
+# Node / Python
+node_modules/
+__pycache__/
+venv/
+
+# IDE
+.vs/
+.vscode/
+
+# SQL Server backup / data files
+*.bak
+*.mdf
+*.ldf
+
+# Generated seed data (large)
+sql/05_seed/output/*.csv

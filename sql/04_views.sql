@@ -1,0 +1,6 @@
+-- =============================================
+-- File     : 04_views.sql
+-- Muc dich : Cac view phuc vu bao cao / web.
+-- Phu trach: Phuc
+-- Thu tu   : 4
+-- =============================================

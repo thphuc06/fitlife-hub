@@ -1,0 +1,6 @@
+-- =============================================
+-- File     : 03_triggers.sql
+-- Muc dich : Cac trigger nghiep vu.
+-- Phu trach: Phuc
+-- Thu tu   : 3
+-- =============================================

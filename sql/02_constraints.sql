@@ -1,0 +1,6 @@
+-- =============================================
+-- File     : 02_constraints.sql
+-- Muc dich : Rang buoc: PK, FK, CHECK, UNIQUE, DEFAULT.
+-- Phu trach: Phuc
+-- Thu tu   : 2
+-- =============================================
