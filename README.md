@@ -4,20 +4,22 @@
 
 ## Thứ tự chạy script
 
-Chạy trong SQL Server (SSMS / Azure Data Studio) theo đúng thứ tự:
+Chạy trong SQL Server (SSMS) theo đúng thứ tự. Đo baseline **trước** khi cài ràng buộc Nhóm 2, 3 và chỉ mục, sau đó đo lại để so sánh.
 
 | Bước | File | Nội dung |
 |------|------|----------|
-| 1 | `sql/01_create.sql` | Tạo database, bảng |
-| 2 | `sql/02_constraints.sql` | Ràng buộc (PK, FK, CHECK, ...) |
-| 3 | `sql/03_triggers.sql` | Trigger |
-| 4 | `sql/04_views.sql` | View |
-| 5 | `sql/05_seed/` | Dữ liệu mẫu |
-| 6 | `sql/06_procedures/` | Stored procedure |
-| 7 | `sql/07_indexes.sql` | Index |
-| 8 | `sql/08_partition.sql` | Partition |
+| 1 | `sql/01_create.sql` | Database, kiểu miền giá trị (domain), 27 bảng, PK, FK, CHECK, UNIQUE, DEFAULT (ràng buộc Nhóm 1) |
+| 2 | `sql/04_views.sql` | View báo cáo |
+| 3 | `sql/05_seed/seed.sql` | Sinh dữ liệu "sau 1 năm"; kiểm tra bằng `sql/05_seed/kiem_tra_seed.sql` |
+| 4 | `sql/06_procedures.sql` | Stored procedure cho 8 kịch bản và ràng buộc Nhóm 4 |
+| 5 | `sql/09_measure.sql` | Đo baseline (`@GiaiDoan = N'Baseline'`) |
+| 6 | `sql/02_constraints.sql` | Filtered Unique Index (ràng buộc Nhóm 2) |
+| 7 | `sql/03_triggers.sql` | Trigger (ràng buộc Nhóm 3) |
+| 8 | `sql/07_indexes.sql` | Chỉ mục tối ưu truy vấn |
+| 9 | `sql/09_measure.sql` | Đo lại (`@GiaiDoan = N'Sau tối ưu'`), so sánh với baseline |
+| 10 | `sql/08_partition.sql` | Partition |
 
-`sql/09_measure.sql` dùng để đo hiệu năng (`SET STATISTICS IO, TIME ON`, gọi SP từng kịch bản). Chạy **trước** và **sau** `07_indexes.sql` để so sánh.
+`sql/09_measure.sql` gọi các stored procedure của từng kịch bản, xóa bộ đệm trước mỗi lần đo, chạy thao tác ghi trong giao dịch rồi ROLLBACK, và lưu logical reads, CPU, thời gian vào bảng `KQ_DO_HIEU_NANG`.
 
 ## Cấu trúc thư mục
 
@@ -30,8 +32,8 @@ fitlife-hub/
 │   ├── 02_constraints.sql
 │   ├── 03_triggers.sql
 │   ├── 04_views.sql
-│   ├── 05_seed/
-│   ├── 06_procedures/
+│   ├── 05_seed/         # seed.sql, kiem_tra_seed.sql
+│   ├── 06_procedures.sql
 │   ├── 07_indexes.sql
 │   ├── 08_partition.sql
 │   └── 09_measure.sql
