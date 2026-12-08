@@ -17,7 +17,7 @@
 USE FitLifeHub;
 SET NOCOUNT ON;
 
-DECLARE @GiaiDoan NVARCHAR(20) = N'Sau tối ưu';          -- lần 2 đổi thành N'Sau tối ưu'
+DECLARE @GiaiDoan NVARCHAR(20) = N'Baseline';        -- lần 2 đổi thành N'Sau tối ưu'
 
 IF OBJECT_ID(N'KQ_DO_HIEU_NANG') IS NULL
     CREATE TABLE KQ_DO_HIEU_NANG (

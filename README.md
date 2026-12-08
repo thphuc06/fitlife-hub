@@ -17,7 +17,8 @@ Chạy trong SQL Server (SSMS) theo đúng thứ tự. Đo baseline **trước**
 | 7 | `sql/03_triggers.sql` | Trigger (ràng buộc Nhóm 3) |
 | 8 | `sql/07_indexes.sql` | Chỉ mục tối ưu truy vấn |
 | 9 | `sql/09_measure.sql` | Đo lại (`@GiaiDoan = N'Sau tối ưu'`), so sánh với baseline |
-| 10 | `sql/08_partition.sql` | Partition |
+| 10 | `sql/10_kiem_chung.sql` | Kiểm chứng tính đúng (chặn lịch trùng, kỳ công tác chồng ngày, đối chiếu bảng tổng hợp); mọi thao tác ghi đều ROLLBACK |
+| 11 | `sql/08_partition.sql` | Partition, sau đó chạy lại `sql/09_measure.sql` với `@GiaiDoan = N'Sau phân vùng'` |
 
 `sql/09_measure.sql` gọi các stored procedure của từng kịch bản, xóa bộ đệm trước mỗi lần đo, chạy thao tác ghi trong giao dịch rồi ROLLBACK, và lưu logical reads, CPU, thời gian vào bảng `KQ_DO_HIEU_NANG`.
 
@@ -36,7 +37,8 @@ fitlife-hub/
 │   ├── 06_procedures.sql
 │   ├── 07_indexes.sql
 │   ├── 08_partition.sql
-│   └── 09_measure.sql
+│   ├── 09_measure.sql
+│   └── 10_kiem_chung.sql
 └── web/                 # xem web/README.md
 ```
 
@@ -44,6 +46,6 @@ fitlife-hub/
 
 | Phần | Người phụ trách |
 |------|-----------------|
-| `sql/` (01 – 07, 09_measure) | Phúc |
+| `sql/` (01 – 07, 09, 10) | Phúc |
 | `sql/08_partition.sql` | Nguyên |
 | `web/` | Nguyên |
