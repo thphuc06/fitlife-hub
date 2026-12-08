@@ -9,7 +9,7 @@
        lần sau mới đo, trước đó xóa bộ đệm dữ liệu (CHECKPOINT + DBCC DROPCLEANBUFFERS).
      - Thao tác ghi chạy trong BEGIN TRAN ... ROLLBACK: dữ liệu không đổi, đo lại vẫn như cũ.
      - Chỉ số chính: logical reads (số trang 8 KB đọc); CPU và thời gian để tham khảo.
-     - Bản gốc RDM GĐ1 (Q1.3, Q3.5, Q4.2, Q5.1A, Q5.2A, Q6.1A, Q6.2A) chạy trực tiếp để đối chứng.
+     - Bản gốc RDM GĐ1 (Q1.2, Q3.5, Q4.2, Q5.1A, Q5.2A, Q6.1A, Q6.2A) chạy trực tiếp để đối chứng.
    Kết quả lưu vào bảng KQ_DO_HIEU_NANG (không thuộc thiết kế, chỉ để so sánh 2 lần đo).
    Mẹo: bật Query > Query Options > Results > "Discard results after execution" cho đỡ
    hàng chục bảng kết quả; chạy xong tắt lại rồi chạy riêng câu SELECT cuối file.
@@ -17,7 +17,7 @@
 USE FitLifeHub;
 SET NOCOUNT ON;
 
-DECLARE @GiaiDoan NVARCHAR(20) = N'Baseline';          -- lần 2 đổi thành N'Sau tối ưu'
+DECLARE @GiaiDoan NVARCHAR(20) = N'Sau tối ưu';          -- lần 2 đổi thành N'Sau tối ưu'
 
 IF OBJECT_ID(N'KQ_DO_HIEU_NANG') IS NULL
     CREATE TABLE KQ_DO_HIEU_NANG (
@@ -29,7 +29,7 @@ DELETE KQ_DO_HIEU_NANG WHERE GiaiDoan = @GiaiDoan;
 /* ------------------------------ Tham số (chọn từ dữ liệu) ------------------------------ */
 DECLARE @Now DATETIME2(0) = SYSDATETIME();
 DECLARE @Hom DATE = CAST(@Now AS DATE);
-DECLARE @Ngay DATE = DATEADD(DAY, -1, @Hom);                                  -- hôm qua
+DECLARE @Ngay DATE = '2026-12-06';   -- ngày báo cáo giữ đúng như lần đo Baseline (07/12) để so sánh
 DECLARE @MaCN CHAR(4) = 'CN01';
 DECLARE @Nam SMALLINT = YEAR(DATEADD(MONTH, -1, @Hom)), @Thang TINYINT = MONTH(DATEADD(MONTH, -1, @Hom));  -- tháng trước
 DECLARE @TuNam DATE = DATEFROMPARTS(@Nam, 1, 1), @DenThang DATE = DATEADD(MONTH, 1, DATEFROMPARTS(@Nam, @Thang, 1));
@@ -94,9 +94,9 @@ INSERT @G (STT, LoaiDong, MaGoi, MaSP, SoLuong) VALUES (1, N''Gói'', @MaGoi, NU
 
 INSERT #KB (Ma, KichBan, Loai, MoTa, ChuanBi, Lenh) VALUES
 -- KB-01
-('Q1.2',  'KB-01', N'GHI', N'Check-in tại cửa (kiểm tra quyền + ghi lượt)', NULL,
+('Q1.1',  'KB-01', N'GHI', N'Check-in tại cửa (kiểm tra quyền + ghi lượt)', NULL,
  N'EXEC usp_CheckIn @MaHV, @MaCua;'),
-('Q1.3',  'KB-01', N'ĐỌC', N'Kiểm tra quyền vào – bản gốc RDM (qua HOA_DON)', NULL,
+('Q1.2',  'KB-01', N'ĐỌC', N'Kiểm tra quyền vào – bản gốc RDM (qua HOA_DON)', NULL,
  N'SELECT TOP (1) 1 AS HopLe
    FROM CUA_KIEM_SOAT c JOIN CHI_NHANH cn ON cn.MaCN = c.MaCN
    JOIN HOA_DON hd ON hd.MaHV = @MaHV
@@ -105,23 +105,23 @@ INSERT #KB (Ma, KichBan, Loai, MoTa, ChuanBi, Lenh) VALUES
    JOIN DANH_MUC_GOI dm ON dm.MaGoi = g.MaGoi AND dm.LoaiGoi = c.Khu
    WHERE c.MaCua = @MaCua AND c.TrangThaiHoatDong = N''Hoạt động'' AND cn.TrangThai = N''Hoạt động''
      AND @Hom BETWEEN g.NgayBatDau AND g.NgayHetHan OPTION (RECOMPILE);'),
-('Q1.4',  'KB-01', N'GHI', N'Check-out (ghi giờ ra lượt đang mở)',
+('Q1.3',  'KB-01', N'GHI', N'Check-out (ghi giờ ra lượt đang mở)',
  N'INSERT INTO LUOT_CHECK_IN (MaHV, MaCua, MaCN, ThoiGianVao)
    SELECT @MaHV, MaCua, MaCN, DATEADD(HOUR, -1, @Now) FROM CUA_KIEM_SOAT WHERE MaCua = @MaCua;',
  N'EXEC usp_CheckOut @MaHV;'),
 -- KB-02
 ('Q2.1',  'KB-02', N'ĐỌC', N'Xem suất trống của HLV trong 14 ngày', NULL, N'EXEC usp_XemSuatTrong @MaHD, @STT;'),
-('Q2.3',  'KB-02', N'GHI', N'Đặt một suất PT', NULL, N'EXEC usp_DatLichPT @MaHD, @STT, @MaHV, @NgayTapMoi, @GioMoi;'),
-('Q2.5',  'KB-02', N'GHI', N'Hội viên hủy lịch PT', NULL, N'EXEC usp_HuyLichPT @MaLichHuy, N''Hội viên'';'),
-('Q2.6',  'KB-02', N'GHI', N'Đổi lịch PT (hủy cũ + đặt mới)', NULL, N'EXEC usp_DoiLichPT @MaLichHuy, @NgayTapMoi, @GioMoi;'),
-('Q2.7',  'KB-02', N'ĐỌC', N'HLV xem lịch dạy trong ngày', NULL, N'EXEC usp_LichDayHLV @MaHLV, @Ngay;'),
-('Q2.9',  'KB-02', N'GHI', N'HLV ghi Đã hoàn thành (kiểm tra check-in khớp)',
+('Q2.2',  'KB-02', N'GHI', N'Đặt một suất PT', NULL, N'EXEC usp_DatLichPT @MaHD, @STT, @MaHV, @NgayTapMoi, @GioMoi;'),
+('Q2.3',  'KB-02', N'GHI', N'Hội viên hủy lịch PT', NULL, N'EXEC usp_HuyLichPT @MaLichHuy, N''Hội viên'';'),
+('Q2.4',  'KB-02', N'GHI', N'Đổi lịch PT (hủy cũ + đặt mới)', NULL, N'EXEC usp_DoiLichPT @MaLichHuy, @NgayTapMoi, @GioMoi;'),
+('Q2.5',  'KB-02', N'ĐỌC', N'HLV xem lịch dạy trong ngày', NULL, N'EXEC usp_LichDayHLV @MaHLV, @Ngay;'),
+('Q2.6',  'KB-02', N'GHI', N'HLV ghi Đã hoàn thành (kiểm tra check-in khớp)',
  N'ALTER TABLE LICH_HEN_PT DISABLE TRIGGER ALL;  -- chỉ trong bước chuẩn bị, ROLLBACK sẽ hoàn lại
    UPDATE LICH_HEN_PT SET TrangThai = N''Đã đặt'' WHERE MaLichHen = @MaLichGhi;
    ALTER TABLE LICH_HEN_PT ENABLE TRIGGER ALL;',
  N'EXEC usp_GhiKetQuaBuoiPT @MaLichGhi, @MaHLVGhi, N''Đã hoàn thành'';'),
-('Q2.10',  'KB-02', N'GHI', N'Hội viên đánh giá buổi PT', NULL, N'EXEC usp_DanhGiaBuoiPT @MaLichDG, @MaHVDG, 5, N''Tốt'';'),
-('Q2.11',  'KB-02', N'GHI', N'Job 23:59 chốt lịch Đã đặt của ngày', NULL, N'EXEC usp_ChotLichPTCuoiNgay @Hom;'),
+('Q2.7',  'KB-02', N'GHI', N'Hội viên đánh giá buổi PT', NULL, N'EXEC usp_DanhGiaBuoiPT @MaLichDG, @MaHVDG, 5, N''Tốt'';'),
+('Q2.8',  'KB-02', N'GHI', N'Job 23:59 chốt lịch Đã đặt của ngày', NULL, N'EXEC usp_ChotLichPTCuoiNgay @Hom;'),
 -- KB-03
 ('Q3.1',  'KB-03', N'ĐỌC', N'Kiểm tra nhân viên, tồn kho, báo giá giỏ hàng', NULL,
  @GioHang + N'EXEC usp_BaoGiaGioHang @MaCN, @MaNVBan, @MaHV, @G;'),

@@ -1,11 +1,11 @@
 /* =====================================================================
    06_procedures.sql  –  Stored procedure cho 8 kịch bản (KB-01..KB-08)
-   Người phụ trách: Phúc. Truy vấn lấy nguyên từ phần kịch bản của Tú (Q1.1..Q8.3); các câu SELECT kiểm tra
-   (Q1.1, Q2.2, Q2.4, Q2.8) đã nằm trong WHERE của câu ghi ngay sau nên không tách riêng.
+   Người phụ trách: Phúc. Truy vấn lấy nguyên từ phần kịch bản của Tú (tab Tú - fix, Q1.1..Q8.3); các điều kiện kiểm tra
+   nằm sẵn trong WHERE của câu ghi nên không có thủ tục kiểm tra riêng.
    Quy ước:
      - Thủ tục ghi trả RETURN 0 = thành công, 1 = không thỏa điều kiện (không ghi gì).
      - Lỗi nghiệp vụ nghiêm trọng (sai nhân viên, thiếu tồn kho...) dùng THROW 5xxxx.
-     - Bản "gốc RDM GĐ1" (Q1.3, Q3.5, Q4.2, Q5.1A, Q5.2A, Q6.1A, Q6.2A) chỉ dùng để đo
+     - Bản "gốc RDM GĐ1" (Q1.2, Q3.5, Q4.2, Q5.1A, Q5.2A, Q6.1A, Q6.2A) chỉ dùng để đo
        đối chứng trong 09_measure.sql, không làm thủ tục.
    Chạy sau 01_create, 05_seed (có thể chạy trước hay sau 02/03/07 đều được).
    ===================================================================== */
@@ -27,7 +27,7 @@ IF TYPE_ID(N'GioHang') IS NULL
 GO
 
 /* =============================== KB-01 =============================== */
--- Q1.2 Check-in tại cửa: RETURN 0 = mở cửa, 1 = từ chối
+-- Q1.1 Check-in tại cửa: RETURN 0 = mở cửa, 1 = từ chối
 CREATE OR ALTER PROCEDURE usp_CheckIn @MaHV Member_IDs, @MaCua Gate_IDs
 AS
 SET NOCOUNT ON;
@@ -45,7 +45,7 @@ WHERE  c.MaCua = @MaCua
 RETURN IIF(@@ROWCOUNT = 1, 0, 1);
 GO
 
--- Q1.4 Check-out
+-- Q1.3 Check-out
 CREATE OR ALTER PROCEDURE usp_CheckOut @MaHV Member_IDs
 AS
 SET NOCOUNT ON;
@@ -93,7 +93,7 @@ WHERE  p.MaHD = @MaHD AND p.STT = @STT
 ORDER BY d.NgayTap, k.GioBatDau;
 GO
 
--- Q2.3 Đặt một suất PT. Khóa ứng dụng theo suất (HLV, ngày, giờ) để hai người
+-- Q2.2 Đặt một suất PT. Khóa ứng dụng theo suất (HLV, ngày, giờ) để hai người
 -- đặt cùng lúc không cùng giữ một suất (VĐ2). @MaLichHen = NULL nếu không đặt được.
 CREATE OR ALTER PROCEDURE usp_DatLichPT
     @MaHD Invoice_Numbers, @STT Line_Numbers, @MaHV Member_IDs,
@@ -145,7 +145,7 @@ COMMIT;
 RETURN IIF(@MaLichHen IS NULL, 1, 0);
 GO
 
--- Q2.5 Hủy lịch PT (@BenHuy: N'Hội viên' | N'HLV' | N'Hệ thống')
+-- Q2.3 Hủy lịch PT (@BenHuy: N'Hội viên' | N'HLV' | N'Hệ thống')
 CREATE OR ALTER PROCEDURE usp_HuyLichPT @MaLichHen Auto_Numbers, @BenHuy Short_Labels
 AS
 SET NOCOUNT ON;
@@ -164,7 +164,7 @@ WHERE  l.MaLichHen = @MaLichHen AND l.TrangThai = N'Đã đặt'
 RETURN IIF(@@ROWCOUNT = 1, 0, 1);
 GO
 
--- Q2.6 Đổi lịch PT: hủy lịch cũ rồi đặt suất mới trong cùng giao dịch (BR-PT-36)
+-- Q2.4 Đổi lịch PT: hủy lịch cũ rồi đặt suất mới trong cùng giao dịch (BR-PT-36)
 CREATE OR ALTER PROCEDURE usp_DoiLichPT
     @MaLichCu Auto_Numbers, @NgayTapMoi DATE, @GioMoi TIME(0), @MaLichMoi Auto_Numbers = NULL OUTPUT
 AS
@@ -185,7 +185,7 @@ COMMIT;
 RETURN 0;
 GO
 
--- Q2.7 HLV xem lịch dạy trong ngày
+-- Q2.5 HLV xem lịch dạy trong ngày
 CREATE OR ALTER PROCEDURE usp_LichDayHLV @MaHLV Employee_IDs, @Ngay DATE
 AS
 SET NOCOUNT ON;
@@ -194,11 +194,11 @@ SELECT l.MaLichHen, l.NgayTap, l.GioBatDau, k.GioKetThuc,
 FROM   LICH_HEN_PT l
 JOIN   KHUNG_GIO k ON k.GioBatDau = l.GioBatDau
 JOIN   HOI_VIEN hv ON hv.MaHV = l.MaHV
-WHERE  l.MaHLV = @MaHLV AND l.NgayTap = @Ngay AND l.TrangThai <> N'Đã hủy'
+WHERE  l.MaHLV = @MaHLV AND l.NgayTap = @Ngay AND l.GiuChoHLV = 1 AND l.TrangThai <> N'Đã hủy'
 ORDER BY l.GioBatDau;
 GO
 
--- Q2.9 HLV ghi Đã hoàn thành hoặc Vắng mặt
+-- Q2.6 HLV ghi Đã hoàn thành hoặc Vắng mặt
 CREATE OR ALTER PROCEDURE usp_GhiKetQuaBuoiPT
     @MaLichHen Auto_Numbers, @MaHLV Employee_IDs, @TrangThaiMoi Category_Labels
 AS
@@ -221,7 +221,7 @@ WHERE  l.MaLichHen = @MaLichHen AND l.MaHLV = @MaHLV AND l.TrangThai = N'Đã đ
 RETURN IIF(@@ROWCOUNT = 1, 0, 1);
 GO
 
--- Q2.10 Hội viên đánh giá buổi Đã hoàn thành
+-- Q2.7 Hội viên đánh giá buổi Đã hoàn thành
 CREATE OR ALTER PROCEDURE usp_DanhGiaBuoiPT
     @MaLichHen Auto_Numbers, @MaHV Member_IDs, @Diem Small_Numbers, @NhanXet Comments = NULL
 AS
@@ -235,7 +235,7 @@ WHERE  MaLichHen = @MaLichHen AND MaHV = @MaHV
 RETURN IIF(@@ROWCOUNT = 1, 0, 1);
 GO
 
--- Q2.11 Job 23:59 chốt các lịch còn Đã đặt của ngày
+-- Q2.8 Job 23:59 chốt các lịch còn Đã đặt của ngày
 CREATE OR ALTER PROCEDURE usp_ChotLichPTCuoiNgay @Ngay DATE
 AS
 SET NOCOUNT ON;
@@ -713,7 +713,7 @@ SELECT nv.MaNV, ls.MaCN AS MaCNCu,
        IIF(ls.NgayBatDau < @NgayHieuLuc, 1, 0)                           AS NgayHieuLucHopLe,
        (SELECT COUNT(*) FROM LICH_HEN_PT l
         WHERE l.MaHLV = @MaNV AND l.MaCN = ls.MaCN
-          AND l.NgayTap >= @NgayHieuLuc AND l.TrangThai = N'Đã đặt')      AS SoLichPTSeBiHuy
+          AND l.NgayTap >= @NgayHieuLuc AND l.GiuChoHLV = 1 AND l.TrangThai = N'Đã đặt')      AS SoLichPTSeBiHuy
 FROM   NHAN_VIEN nv
 JOIN   LICH_SU_CONG_TAC ls ON ls.MaNV = nv.MaNV AND ls.NgayKetThuc IS NULL
 WHERE  nv.MaNV = @MaNV;
@@ -743,7 +743,7 @@ BEGIN TRAN;
     UPDATE LICH_HEN_PT
     SET    TrangThai = N'Đã hủy', ThoiDiemHuy = @Now, BenHuy = N'Hệ thống', GiuChoHLV = 0
     WHERE  MaHLV = @MaNV AND MaCN = @MaCNCu
-      AND  NgayTap >= @NgayHieuLuc AND TrangThai = N'Đã đặt';
+      AND  NgayTap >= @NgayHieuLuc AND GiuChoHLV = 1 AND TrangThai = N'Đã đặt';
 COMMIT;
 GO
 
@@ -880,7 +880,8 @@ BEGIN TRAN;
         SET    TrangThai = N'Đã hủy', ThoiDiemHuy = @Now, BenHuy = N'Hệ thống', GiuChoHLV = 0
         FROM   LICH_HEN_PT l
         CROSS APPLY (SELECT DATEADD(MINUTE, DATEDIFF(MINUTE, '00:00', l.GioBatDau), CAST(l.NgayTap AS DATETIME2(0))) AS BatDau) s
-        WHERE  l.MaCN = @MaCN AND l.TrangThai = N'Đã đặt' AND s.BatDau > @Now;
+        WHERE  l.MaCN = @MaCN AND l.TrangThai = N'Đã đặt'
+          AND l.NgayTap >= CAST(@Now AS DATE) AND s.BatDau > @Now;
 COMMIT;
 GO
 
