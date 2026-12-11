@@ -6,19 +6,20 @@
 
 Chạy trong SQL Server (SSMS) theo đúng thứ tự. Đo baseline **trước** khi cài ràng buộc Nhóm 2, 3 và chỉ mục, sau đó đo lại để so sánh.
 
-| Bước | File | Nội dung |
-|------|------|----------|
-| 1 | `sql/01_create.sql` | Database, kiểu miền giá trị (domain), 27 bảng, PK, FK, CHECK, UNIQUE, DEFAULT (ràng buộc Nhóm 1) |
-| 2 | `sql/04_views.sql` | View báo cáo |
-| 3 | `sql/05_seed/seed.sql` | Sinh dữ liệu "sau 1 năm"; kiểm tra bằng `sql/05_seed/kiem_tra_seed.sql` |
-| 4 | `sql/06_procedures.sql` | Stored procedure cho 8 kịch bản và ràng buộc Nhóm 4 |
-| 5 | `sql/09_measure.sql` | Đo baseline (`@GiaiDoan = N'Baseline'`) |
-| 6 | `sql/02_constraints.sql` | Filtered Unique Index (ràng buộc Nhóm 2) |
-| 7 | `sql/03_triggers.sql` | Trigger (ràng buộc Nhóm 3) |
-| 8 | `sql/07_indexes.sql` | Chỉ mục tối ưu truy vấn |
-| 9 | `sql/09_measure.sql` | Đo lại (`@GiaiDoan = N'Sau tối ưu'`), so sánh với baseline |
-| 10 | `sql/10_kiem_chung.sql` | Kiểm chứng tính đúng (chặn lịch trùng, kỳ công tác chồng ngày, đối chiếu bảng tổng hợp); mọi thao tác ghi đều ROLLBACK |
-| 11 | `sql/08_partition.sql` | Partition, sau đó chạy lại `sql/09_measure.sql` với `@GiaiDoan = N'Sau phân vùng'` |
+| Bước | File                            | Nội dung                                                                                                                       |
+| ---- | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| 1    | `sql/01_create.sql`             | Database, kiểu miền giá trị (domain), 27 bảng, PK, FK, CHECK, UNIQUE, DEFAULT (ràng buộc Nhóm 1)                               |
+| 2    | `sql/04_views.sql`              | View báo cáo                                                                                                                   |
+| 3    | `sql/05_seed/seed.sql`          | Sinh dữ liệu "sau 1 năm"; kiểm tra bằng `sql/05_seed/kiem_tra_seed.sql`                                                        |
+| 4    | `sql/06_procedures.sql`         | Stored procedure cho 8 kịch bản và ràng buộc Nhóm 4                                                                            |
+| 5    | `sql/09_measure.sql`            | Đo baseline (`@GiaiDoan = N'Baseline'`)                                                                                        |
+| 6    | `sql/02_constraints.sql`        | Filtered Unique Index (ràng buộc Nhóm 2)                                                                                       |
+| 7    | `sql/03_triggers.sql`           | Trigger (ràng buộc Nhóm 3)                                                                                                     |
+| 8    | `sql/07_indexes.sql`            | Chỉ mục tối ưu truy vấn                                                                                                        |
+| 9    | `sql/09_measure.sql`            | Đo lại (`@GiaiDoan = N'Sau tối ưu'`), so sánh với baseline                                                                     |
+| 10   | `sql/10_kiem_chung.sql`         | Kiểm chứng tính đúng (VĐ1–VĐ5 và các trigger tiêu biểu TC-xx); mọi thao tác ghi đều ROLLBACK                                   |
+| 11   | `sql/11_test_dat_dong_thoi.sql` | VĐ2: hai cửa sổ SSMS đặt cùng một suất PT cùng lúc (chạy tay theo hướng dẫn đầu file)                                          |
+| 12   | `sql/08_partition.sql`          | Phân vùng `LUOT_CHECK_IN`; đo lại `sql/09_measure.sql` với các nhãn `N'Chỉ index'`, `N'Chỉ partition'`, `N'Index + Partition'` |
 
 `sql/09_measure.sql` gọi các stored procedure của từng kịch bản, xóa bộ đệm trước mỗi lần đo, chạy thao tác ghi trong giao dịch rồi ROLLBACK, và lưu logical reads, CPU, thời gian vào bảng `KQ_DO_HIEU_NANG`.
 
@@ -38,14 +39,15 @@ fitlife-hub/
 │   ├── 07_indexes.sql
 │   ├── 08_partition.sql
 │   ├── 09_measure.sql
-│   └── 10_kiem_chung.sql
+│   ├── 10_kiem_chung.sql
+│   └── 11_test_dat_dong_thoi.sql
 └── web/                 # xem web/README.md
 ```
 
 ## Phân công
 
-| Phần | Người phụ trách |
-|------|-----------------|
-| `sql/` (01 – 07, 09, 10) | Phúc |
-| `sql/08_partition.sql` | Nguyên |
-| `web/` | Nguyên |
+| Phần                     | Người phụ trách |
+| ------------------------ | --------------- |
+| `sql/` (01 – 07, 09, 10) | Phúc            |
+| `sql/08_partition.sql`   | Nguyên          |
+| `web/`                   | Nguyên          |
