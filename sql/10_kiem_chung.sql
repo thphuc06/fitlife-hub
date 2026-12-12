@@ -252,4 +252,54 @@ INSERT @KQ VALUES (15, N'VĐ1',
     CONCAT(N'TC-06: hội viên ', @HVc, N' (chỉ có gói còn hạn khác khu ', @Khuc, N') quét cửa ', @Cuac),
     CONCAT(IIF(@rc = 1, N'Từ chối mở cửa (RETURN 1)', N'MỞ CỬA'), N', số lượt ghi thêm: ', @Sau - @Truoc));
 
+/* 16. VĐ5 (BR-PT-13): đặt lịch PT ở chi nhánh mà HLV không công tác vào ngày tập.
+   Hủy lịch gốc (bên hủy Hệ thống) rồi chèn lại đúng lịch đó, chỉ đổi MaCN sang chi nhánh khác. */
+DECLARE @LG INT, @CNGoc CHAR(4), @CNSai CHAR(4);
+SELECT TOP (1) @LG = MaLichHen, @CNGoc = MaCN FROM LICH_HEN_PT
+WHERE  TrangThai = N'Đã đặt' AND NgayTap > DATEADD(DAY, 1, @HomNay) ORDER BY MaLichHen DESC;
+SELECT TOP (1) @CNSai = MaCN FROM CHI_NHANH
+WHERE  TrangThai = N'Hoạt động' AND MaCN <> @CNGoc ORDER BY MaCN;
+BEGIN TRY
+    BEGIN TRAN;
+    EXEC usp_HuyLichPT @LG, N'Hệ thống';
+    INSERT INTO LICH_HEN_PT (MaHD, STT, MaHV, MaHLV, MaCN, GioBatDau, Thu, NgayTap, ThoiDiemDat, TrangThai, GiuChoHLV)
+    SELECT MaHD, STT, MaHV, MaHLV, @CNSai, GioBatDau, Thu, NgayTap, ThoiDiemDat, N'Đã đặt', 1
+    FROM   LICH_HEN_PT WHERE MaLichHen = @LG;
+    ROLLBACK;
+    INSERT @KQ VALUES (16, N'VĐ5', CONCAT(N'TC-14: đặt lịch của HLV (đang công tác ở ', @CNGoc, N') nhưng ghi chi nhánh ', @CNSai), N'KHÔNG bị chặn');
+END TRY
+BEGIN CATCH
+    IF @@TRANCOUNT > 0 ROLLBACK;
+    INSERT @KQ VALUES (16, N'VĐ5', CONCAT(N'TC-14: đặt lịch của HLV (đang công tác ở ', @CNGoc, N') nhưng ghi chi nhánh ', @CNSai),
+                       CONCAT(N'Bị chặn, lỗi ', ERROR_NUMBER(), N': ', LEFT(ERROR_MESSAGE(), 200)));
+END CATCH;
+
+/* 17. VĐ5: chạy thật usp_HoaHongPT cho một HLV có điều chuyển trong tháng; hoa hồng phải tách theo chi nhánh
+   và số buổi mỗi chi nhánh phải bằng số buổi đếm trực tiếp theo kỳ công tác */
+DECLARE @HLVdc CHAR(6), @NamDc SMALLINT, @ThangDc TINYINT, @NgayDc DATE, @HH NVARCHAR(400), @Lech INT;
+SELECT TOP (1) @HLVdc = MaHLV, @NamDc = YEAR(NgayTap), @ThangDc = MONTH(NgayTap)
+FROM   LICH_HEN_PT WHERE TrangThai = N'Đã hoàn thành'
+GROUP BY MaHLV, YEAR(NgayTap), MONTH(NgayTap) HAVING COUNT(DISTINCT MaCN) > 1
+ORDER BY YEAR(NgayTap) DESC, MONTH(NgayTap) DESC, MaHLV;
+SELECT TOP (1) @NgayDc = NgayKetThuc FROM LICH_SU_CONG_TAC
+WHERE  MaNV = @HLVdc AND YEAR(NgayKetThuc) = @NamDc AND MONTH(NgayKetThuc) = @ThangDc;
+CREATE TABLE #HH (MaHLV CHAR(6), HoTen NVARCHAR(200), MaCN CHAR(4), SoBuoi INT, HoaHong DECIMAL(18, 2));
+INSERT #HH EXEC usp_HoaHongPT @NamDc, @ThangDc;
+SELECT @HH = STRING_AGG(CONCAT(MaCN, N': ', SoBuoi, N' buổi, hoa hồng ', FORMAT(HoaHong, 'N0')), N'; ')
+FROM   #HH WHERE MaHLV = @HLVdc;
+-- đếm lại trực tiếp: mỗi buổi hoàn thành thuộc chi nhánh HLV công tác vào ngày tập
+SELECT @Lech = COUNT(*) FROM #HH h
+WHERE  h.MaHLV = @HLVdc
+  AND  h.SoBuoi <> (SELECT COUNT(*) FROM LICH_HEN_PT l
+                    JOIN LICH_SU_CONG_TAC ls ON ls.MaNV = l.MaHLV AND ls.MaCN = h.MaCN
+                                            AND l.NgayTap >= ls.NgayBatDau
+                                            AND (ls.NgayKetThuc IS NULL OR l.NgayTap <= ls.NgayKetThuc)
+                    WHERE l.MaHLV = @HLVdc AND l.TrangThai = N'Đã hoàn thành'
+                      AND YEAR(l.NgayTap) = @NamDc AND MONTH(l.NgayTap) = @ThangDc);
+INSERT @KQ VALUES (17, N'VĐ5',
+    CONCAT(N'Chạy usp_HoaHongPT tháng ', @ThangDc, N'/', @NamDc, N' cho HLV ', @HLVdc,
+           N' (điều chuyển, kỳ cũ kết thúc ', FORMAT(@NgayDc, 'dd/MM/yyyy'), N')'),
+    CONCAT(@HH, N'. Số buổi lệch so với kỳ công tác: ', @Lech, N' chi nhánh'));
+DROP TABLE #HH;
+
 SELECT STT, VanDe AS [Vấn đề], KiemTra AS [Kiểm tra], KetQua AS [Kết quả] FROM @KQ ORDER BY STT;

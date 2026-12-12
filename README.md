@@ -46,8 +46,8 @@ fitlife-hub/
 
 ## Phân công
 
-| Phần                     | Người phụ trách |
-| ------------------------ | --------------- |
-| `sql/` (01 – 07, 09, 10) | Phúc            |
-| `sql/08_partition.sql`   | Nguyên          |
-| `web/`                   | Nguyên          |
+| Phần                      | Người phụ trách |
+| ------------------------- | --------------- |
+| `sql/` (01 – 07, 09 – 11) | Phúc            |
+| `sql/08_partition.sql`    | Nguyên          |
+| `web/`                    | Nguyên          |
