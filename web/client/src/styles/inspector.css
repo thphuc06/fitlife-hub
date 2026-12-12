@@ -1,0 +1,83 @@
+/* Performance Inspector — công cụ demo học thuật. Tách biệt về màu để không lẫn với giao diện hội viên. */
+.insp-toggle { position: fixed; z-index: 45; left: max(var(--s-3), var(--safe-left)); bottom: calc(68px + var(--safe-bottom) + var(--dock-lift, 0px)); min-height: 36px; padding: 0 var(--s-3); display: inline-flex; align-items: center; gap: var(--s-2); background: var(--carbon); color: var(--bone); border: 1px solid #4A4844; border-radius: var(--r-control); font-family: var(--font-body); font-size: 0.8125rem; font-weight: 600; cursor: pointer; box-shadow: 0 6px 18px -8px rgba(0, 0, 0, 0.6); }
+.insp-toggle__dot { width: 8px; height: 8px; border-radius: 50%; background: #6F6C66; }
+.insp-toggle.is-on .insp-toggle__dot { background: #58B58A; }
+.insp-toggle:focus-visible { outline-color: var(--bone); outline-offset: 2px; box-shadow: 0 0 0 4px var(--carbon); }
+@media (pointer: coarse), (max-width: 899px) { .insp-toggle { min-height: var(--touch); } }
+@media (min-width: 900px) { .insp-toggle { bottom: calc(var(--s-4) + var(--dock-lift, 0px)); } }
+
+.insp { position: fixed; z-index: 50; left: 0; right: 0; bottom: 0; max-height: 72dvh; display: flex; flex-direction: column; background: var(--carbon); color: var(--bone); border-top: 1px solid #4A4844; font-size: 0.8125rem; line-height: 1.45; padding-bottom: var(--safe-bottom); color-scheme: dark; }
+.insp :focus-visible { outline-color: var(--bone); }
+.insp__head { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--s-3); padding: var(--s-3) var(--s-4); border-bottom: 1px solid #3A3A37; }
+.insp__head h2 { font-family: var(--font-display); font-weight: 600; font-size: 1.25rem; text-transform: uppercase; letter-spacing: 0.03em; line-height: 1.1; }
+.insp__head p { color: var(--stone); margin-top: 2px; }
+.insp__btn { min-height: 36px; padding: 0 var(--s-3); background: none; border: 1px solid #6F6C66; border-radius: var(--r-control); color: var(--bone); font-size: 0.8125rem; font-weight: 500; cursor: pointer; white-space: nowrap; }
+.insp__btn:hover:not(:disabled) { border-color: var(--bone); }
+.insp__btn:disabled { color: #8A867F; border-color: #3A3A37; cursor: not-allowed; }
+.insp__legend { padding: var(--s-3) var(--s-4); color: var(--stone); display: grid; gap: var(--s-2); border-bottom: 1px solid #3A3A37; }
+.insp__legend strong { color: var(--bone); font-weight: 600; }
+.insp__warn { color: #F2D48A; font-weight: 500; }
+.insp__tools { display: flex; flex-wrap: wrap; gap: var(--s-2); padding: var(--s-3) var(--s-4); border-bottom: 1px solid #3A3A37; }
+.insp__empty { padding: var(--s-5) var(--s-4); color: var(--stone); }
+.insp__list { overflow-y: auto; overscroll-behavior: contain; flex: 1; }
+.insp__entry { padding: var(--s-3) var(--s-4); border-bottom: 1px solid #2E2E2C; display: grid; gap: var(--s-2); }
+.insp__req { font-weight: 600; overflow-wrap: anywhere; }
+.insp__method { color: var(--stone); }
+.insp__meta { display: flex; flex-wrap: wrap; gap: 2px var(--s-3); color: var(--stone); }
+.insp__calls { width: 100%; font-variant-numeric: tabular-nums; }
+.insp__calls th, .insp__calls td { text-align: left; padding: 3px var(--s-2) 3px 0; font-weight: 400; vertical-align: top; }
+.insp__calls thead th { color: var(--stone); font-size: 0.6875rem; font-weight: 500; border-bottom: 1px solid #3A3A37; white-space: nowrap; }
+.insp__calls tbody th { font-weight: 600; color: var(--bone); }
+.insp__calls th, .insp__calls td { white-space: nowrap; }
+.insp__status--success { color: #7FD0A8; }
+.insp__status--rejected, .insp__status--business_error, .insp__status--validation_error, .insp__status--not_found, .insp__status--not_implemented { color: #F2D48A; }
+.insp__status--system_error, .insp__status--network_error, .insp__status--forbidden, .insp__status--unauthorized { color: var(--crimson-on-dark); }
+.insp__none, .insp__source { color: var(--stone); }
+
+@media (min-width: 900px) {
+  .insp { left: auto; top: 0; width: 580px; max-height: none; border-top: 0; border-left: 1px solid #4A4844; box-shadow: -18px 0 40px -24px rgba(0, 0, 0, 0.7); }
+}
+
+@media (max-width: 899px) {
+  .insp__calls thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .insp__calls, .insp__calls tbody { display: block; }
+  .insp__calls tr { display: flex; flex-wrap: wrap; gap: 0 var(--s-3); padding: var(--s-2) 0; border-top: 1px solid #2E2E2C; }
+  .insp__calls tbody th { flex: 0 0 100%; padding-bottom: 2px; }
+  .insp__calls td { padding: 0; }
+  .insp__calls td:not([class]) { color: var(--stone); }
+  .insp__calls td::before { content: attr(data-label) ' '; color: #8A867F; }
+  .insp__calls td:last-child::before { content: none; }
+}
+
+/* ---------- Nhãn phiên đo, tab, đối chiếu hai phiên ---------- */
+.insp__label { display: grid; gap: var(--s-1); color: var(--bone); font-weight: 600; }
+.insp__input, .insp__select { min-height: 40px; padding: 0 var(--s-3); background: #1D1D1B; color: var(--bone); border: 1px solid #6F6C66; border-radius: var(--r-control); font: inherit; font-weight: 400; font-size: 0.875rem; width: 100%; }
+.insp__input::placeholder { color: #8A867F; }
+.insp__note { color: #A8A39C; font-size: 0.75rem; line-height: 1.5; }
+.insp__tabs { display: inline-flex; gap: 0; margin-right: auto; }
+.insp__tabs .insp__btn { border-radius: 0; }
+.insp__tabs .insp__btn:first-child { border-radius: var(--r-control) 0 0 var(--r-control); border-right: 0; }
+.insp__tabs .insp__btn:last-child { border-radius: 0 var(--r-control) var(--r-control) 0; }
+.insp__btn.is-active { background: var(--bone); color: var(--carbon); border-color: var(--bone); font-weight: 600; }
+.insp__compare { padding: var(--s-3) var(--s-4); display: grid; gap: var(--s-3); overflow-y: auto; flex: 1; }
+.insp__pickers { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-3); }
+.insp__pickers label { display: grid; gap: var(--s-1); color: var(--stone); font-size: 0.75rem; }
+.insp__scroll { overflow-x: auto; }
+
+/* Màn hình hẹp: nút Inspector là một dải tĩnh ở đầu trang (không nổi đè lên ngày, giờ hay nút xác nhận);
+   bảng Inspector là tấm trượt nằm trên thanh điều hướng dưới. */
+@media (max-width: 899px) {
+  .insp-toggle { position: static; width: 100%; justify-content: center; border-radius: 0; border: 0; border-bottom: 1px solid #3A3A37; box-shadow: none; padding-top: var(--safe-top); min-height: calc(var(--touch) + var(--safe-top)); }
+  .insp { max-height: 64dvh; }
+  body:has(.tabbar) .insp { bottom: calc(58px + var(--safe-bottom)); padding-bottom: 0; }
+}
+@media (pointer: coarse), (max-width: 899px) { .insp__btn, .insp__input, .insp__select { min-height: var(--touch); } }
+/* Màn hình hẹp: cả tấm trượt cuộn như một khối, để phần giải thích không chiếm chỗ của nhật ký; tiêu đề và nút Thu gọn luôn thấy. */
+@media (max-width: 899px) {
+  .insp { overflow-y: auto; overscroll-behavior: contain; }
+  .insp > * { flex: none; }
+  .insp__head { position: sticky; top: 0; z-index: 1; background: var(--carbon); }
+  .insp__list, .insp__compare { overflow: visible; }
+}
+.insp__demotools { padding: var(--s-2) var(--s-4); border-bottom: 1px solid #3A3A37; font-size: 0.8125rem; color: var(--stone); }
+.insp__demotools a { color: var(--bone); font-weight: 600; text-underline-offset: 3px; display: inline-flex; align-items: center; min-height: var(--touch); }

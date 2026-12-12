@@ -1,0 +1,113 @@
+/*
+ * FitLife Hub — Design tokens ("Refined Strength").
+ * Hai bề mặt dùng chung một bộ nhận diện:
+ *   .theme-public  Premium Fitness, nền tối
+ *   .theme-app     Modern Lifestyle, nền sáng (sau khi chọn danh tính)
+ * Tỷ lệ tương phản ghi trong docs/DESIGN_SYSTEM.md được tính bằng công thức WCAG 2.x.
+ */
+:root {
+  /* Thương hiệu */
+  --crimson: #B32435;
+  --crimson-hover: #9A1E2D;
+  --crimson-press: #811926;
+  --crimson-on-dark: #F0747D; /* đỏ sáng hơn, chỉ dùng cho CHỮ trên nền tối */
+  --carbon: #111110;
+  --charcoal: #252523;
+  --graphite: #1A1A19;
+  --bone: #F3F0E9;
+  --stone: #A8A39C;
+
+  /* Bề mặt sáng */
+  --off-white: #F6F5F1;
+  --white: #FFFFFF;
+  --beige: #EBE6DC;
+  --line: #DEDCD5;
+  --line-strong: #8A877E; /* viền ô nhập và nút phụ: đạt 3:1 trên nền trắng */
+  --ink: #242421;
+  --ink-muted: #65645D;
+
+  /* Ngữ nghĩa — tách khỏi màu thương hiệu */
+  --success: #1E6A48;
+  --success-bg: #E3F0E9;
+  --warning: #7A5200;
+  --warning-bg: #F7EDD3;
+  --danger: #9B1C1C;
+  --danger-bg: #F8E4E1;
+  --info: #2B4A6F;
+  --info-bg: #E5ECF4;
+
+  /* Dữ liệu biểu đồ. Bộ màu phân loại đã qua công cụ kiểm tra của kỹ năng dataviz trên nền #F6F5F1
+     (dải sáng, độ bão hòa, phân biệt với người mù màu, tương phản). Một chuỗi dùng màu mực. */
+  --chart-ink: #242421;      /* chuỗi đơn: độ lớn */
+  --chart-a: #2376A6;        /* chuỗi phân loại 1 */
+  --chart-b: #B87F12;        /* chuỗi phân loại 2 */
+  --chart-accent: #B32435;   /* nhấn một mục (ví dụ chi nhánh đang chọn), luôn kèm nhãn chữ */
+  --chart-grid: #E4E1D9;
+  /* Màu theo hạng thành viên trong báo cáo phân bổ hạng: gợi chất liệu thẻ, luôn kèm nhãn và bảng. */
+  --tier-silver: #9FAAB6;
+  --tier-gold: #B0801E;
+  --tier-platinum: #5B4E96;
+  --tier-other: #8A877E;
+
+  /* Chữ */
+  --font-display: 'Barlow Condensed', 'Arial Narrow', 'Roboto Condensed', sans-serif;
+  --font-body: 'Be Vietnam Pro', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+
+  --text-supporting: 0.8125rem;
+  --text-label: 0.875rem;
+  --text-body: 1rem;
+  --text-section: 1.1875rem;
+  --text-title: clamp(1.875rem, 1.3rem + 2.2vw, 2.75rem);
+  --text-display: clamp(3.25rem, 0.4rem + 12.6vw, 10.5rem);
+
+  /* Khoảng cách: thang 4 px */
+  --s-1: 0.25rem;
+  --s-2: 0.5rem;
+  --s-3: 0.75rem;
+  --s-4: 1rem;
+  --s-5: 1.5rem;
+  --s-6: 2rem;
+  --s-7: 3rem;
+  --s-8: 4rem;
+  --s-9: 6rem;
+
+  /* Bo góc: nhỏ và có phân cấp; không dùng nút dạng viên thuốc */
+  --r-tag: 3px;
+  --r-control: 6px;
+  --r-panel: 10px;
+
+  /* Góc nghiêng nhận diện ("incline") */
+  --incline: 12deg;
+  --incline-skew: -12deg;
+
+  --touch: 44px;
+  --shell-max: 1180px;
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+}
+
+.theme-public {
+  --bg: var(--carbon);
+  --bg-raised: var(--graphite);
+  --fg: var(--bone);
+  --fg-muted: var(--stone);
+  --rule: #3A3A37;
+  --accent-text: var(--crimson-on-dark);
+  --focus: var(--bone);
+  color-scheme: dark;
+}
+
+.theme-app {
+  --bg: var(--off-white);
+  --bg-raised: var(--white);
+  --fg: var(--ink);
+  --fg-muted: var(--ink-muted);
+  --rule: var(--line);
+  --accent-text: var(--crimson);
+  --focus: var(--ink);
+  color-scheme: light;
+}
