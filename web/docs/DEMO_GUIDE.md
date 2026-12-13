@@ -77,7 +77,11 @@ Mục tiêu: minh họa thao tác check-in và check-out tại cửa. Theo quy t
 | 4 | "Check-out" | `usp_CheckOut` | Đóng lượt đang mở gần nhất, không cần mã cửa |
 | 5 | Quay lại Vận hành hoặc Lịch sử check-in của hội viên | `usp_CheckInTrongNgay`, `usp_LichSuCheckIn` | Lượt vừa tạo xuất hiện ở báo cáo đọc |
 
-Preview Mode: hội viên 1001 vào được `CN01G1` (gói Gym). Hội viên 1004 bị từ chối ở `CN01G1` và được chấp nhận ở `CN01S1` (chỉ có gói Spa). Cửa `CN02S1` đang ngừng nên luôn từ chối.
+Bố trí cửa theo `sql/05_seed/seed.sql`: mọi chi nhánh có hai cửa Gym (`G1`, `G2`) và một cửa Yoga (`Y1`); chỉ chi nhánh số chẵn (CN02, CN04, ..., CN12) có cửa Spa (`S1`). Chi nhánh số lẻ không có cửa Spa, nên ô "Khu và cửa" không đưa ra lựa chọn Spa ở các chi nhánh này; khi đang chọn Spa mà chuyển sang chi nhánh số lẻ, công cụ tự chuyển về cửa Gym 1. Mã cửa gõ tay không tồn tại (ví dụ `CN01S1`) vẫn được gửi đi và bị `usp_CheckIn` từ chối.
+
+Preview Mode: hội viên 1001 vào được `CN01G1` (gói Gym). Hội viên 1004 (chỉ có gói Spa) bị từ chối ở `CN01G1`, bị từ chối ở `CN01S1` (cửa không tồn tại) và được chấp nhận ở `CN04S1`. Cửa `CN02S1` được đặt ngừng hoạt động trong dữ liệu minh họa nên luôn từ chối; không dùng cửa này cho trường hợp thành công.
+
+Database Mode: chọn hội viên có gói Spa còn hạn và một cửa Spa ở chi nhánh số chẵn, ví dụ `CN04S1`. Trong dữ liệu seed mọi cửa đều ở trạng thái Hoạt động, nên trường hợp cửa ngừng hoạt động chỉ có ở Preview Mode.
 
 Nối với kịch bản 2 ở Preview Mode: check-in hội viên 1104 tại `CN01G1` **trước 11:15**, rồi sau 11:00 vào Lịch dạy của NV0003 và ghi "Đã hoàn thành" cho buổi 11:00: yêu cầu được chấp nhận. Sau 11:15, lượt check-in đã quá muộn so với mốc 15 phút và yêu cầu bị từ chối; điều này cũng minh họa đúng quy tắc. Buổi 13:00 của hội viên 1105 dùng được tương tự với mốc 13:15.
 

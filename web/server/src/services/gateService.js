@@ -1,16 +1,11 @@
 import { rejected } from '../http/errors.js';
+import { GATE_ZONES, gatesForBranch } from './gateLayout.js';
 
 /**
  * Công cụ mô phỏng cửa kiểm soát. Gọi usp_CheckIn và usp_CheckOut: hai SP này GHI THẬT vào LUOT_CHECK_IN và không
  * hoàn tác được, nên ở Database Mode công cụ phải được bật tường minh và chỉ dùng trên cơ sở dữ liệu cá nhân.
  * Người dùng công cụ đóng vai thiết bị tại cửa và nhập mã hội viên; quyền truy cập do route kiểm soát.
  */
-const ZONES = [
-  { letter: 'G', name: 'Gym', gates: [1, 2] },
-  { letter: 'Y', name: 'Yoga', gates: [1] },
-  { letter: 'S', name: 'Spa', gates: [1] },
-];
-
 export function createGateService({ call, branchDirectory }) {
 
   return {
@@ -19,9 +14,10 @@ export function createGateService({ call, branchDirectory }) {
       try { branches = await branchDirectory.list(ctx); } catch { branches = []; }
       return {
         defaultBranchId: user.role === 'manager' ? user.branchId : (user.branchIds?.[0] ?? null),
-        branches,
+        // Mỗi chi nhánh kèm các cửa có theo seed: chi nhánh số lẻ không có cửa Spa (xem gateLayout.js).
+        branches: branches.map((b) => ({ ...b, gates: gatesForBranch(b.id) })),
         // Mẫu mã cửa của sql/05_seed/seed.sql: MaCN + chữ cái đầu của khu + số thứ tự. Không phải danh sách đọc từ CSDL.
-        zones: ZONES,
+        zones: GATE_ZONES,
         gateIdSource: 'seed_pattern',
       };
     },

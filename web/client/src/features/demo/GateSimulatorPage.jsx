@@ -8,6 +8,7 @@ import { useSession } from '../../hooks/useSession.js';
 import { AccountArea } from '../../layouts/AppChrome.jsx';
 import { api } from '../../services/api.js';
 import { HOME_BY_ROLE } from '../../routes/paths.js';
+import { gateChoices, reconcileGateKey } from '../../lib/gate.js';
 
 const OUTCOME = { opened: 'Cửa mở', closed: 'Đã ghi giờ ra', rejected: 'Bị từ chối', error: 'Lỗi' };
 const browserTime = () => new Date().toLocaleTimeString('vi-VN', { hour12: false });
@@ -32,6 +33,16 @@ export default function GateSimulatorPage() {
   useEffect(() => {
     if (options.data && !branchId) setBranchId(options.data.defaultBranchId ?? options.data.branches[0]?.id ?? '');
   }, [options.data, branchId]);
+  // Chỉ đưa ra các cửa có tại chi nhánh đang chọn; cửa đang chọn không còn hợp lệ thì chuyển về cửa đầu tiên.
+  const choices = gateChoices(options.data?.branches, branchId);
+  useEffect(() => {
+    setGateKey((current) => reconcileGateKey(current, gateChoices(options.data?.branches, branchId)));
+  }, [options.data, branchId]);
+  const changeBranch = (id) => {
+    setBranchId(id);
+    setGateKey((current) => reconcileGateKey(current, gateChoices(options.data?.branches, id)));
+    setManualGate(null);
+  };
 
   const effectiveMember = memberId;
   const composedGate = branchId ? `${branchId}${gateKey}` : '';
@@ -102,22 +113,23 @@ export default function GateSimulatorPage() {
                 <div className="gate__doorrow">
                   <label className="field">
                     <span className="label">Chi nhánh</span>
-                    <select className="select" value={branchId} onChange={(e) => { setBranchId(e.target.value); setManualGate(null); }} disabled={options.data.branches.length === 0}>
+                    <select className="select" value={branchId} onChange={(e) => changeBranch(e.target.value)} disabled={options.data.branches.length === 0}>
                       {options.data.branches.length === 0 && <option value="">Không tải được danh bạ</option>}
                       {options.data.branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
                     </select>
                   </label>
                   <label className="field">
                     <span className="label">Khu và cửa</span>
-                    <select className="select" value={gateKey} onChange={(e) => { setGateKey(e.target.value); setManualGate(null); }}>
-                      {options.data.zones.flatMap((z) => z.gates.map((n) => <option key={`${z.letter}${n}`} value={`${z.letter}${n}`}>{z.name}, cửa {n}</option>))}
+                    <select className="select" value={gateKey} onChange={(e) => { setGateKey(e.target.value); setManualGate(null); }} disabled={choices.length === 0}>
+                      {choices.length === 0 && <option value={gateKey}>Chọn chi nhánh trước</option>}
+                      {choices.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
                     </select>
                   </label>
                 </div>
                 <label className="field">
                   <span className="label">Mã cửa gửi đi</span>
                   <input className="input numeric gate__code" value={manualGate ?? composedGate} maxLength={6} autoCapitalize="characters" autoComplete="off" spellCheck={false} onChange={(e) => setManualGate(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6))} aria-invalid={gateId !== '' && !gateReady} />
-                  <span className="field__hint">Mã gồm mã chi nhánh, chữ cái đầu của khu và số thứ tự của cửa. Bạn có thể sửa trực tiếp; mã không tồn tại sẽ bị từ chối.</span>
+                  <span className="field__hint">Mã gồm mã chi nhánh, chữ cái đầu của khu và số thứ tự của cửa. Chi nhánh số lẻ không có khu Spa. Bạn có thể sửa trực tiếp; mã không tồn tại sẽ bị từ chối.</span>
                 </label>
               </fieldset>
 

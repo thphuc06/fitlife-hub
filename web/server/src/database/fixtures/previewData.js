@@ -1,4 +1,5 @@
 import { addDays } from '../serialize.js';
+import { gatesForBranch } from '../../services/gateLayout.js';
 
 /**
  * Dữ liệu minh họa cho Preview Mode. KHÔNG phải dữ liệu của cơ sở dữ liệu FitLifeHub.
@@ -122,7 +123,8 @@ export function buildPreviewState(nowNaive) {
       const minute = (back * 7 + id) % 60;
       const outTotal = hour * 60 + minute + 65 + ((back * 11) % 40);
       checkIns.push({
-        MaHV: id, MaCN: back % 9 === 0 ? 'CN05' : members[id].home, Khu: zoneOf[id],
+        // Lượt ở chi nhánh khác: Spa chỉ có ở chi nhánh số chẵn (seed), nên lượt Spa dùng CN04 thay cho CN05.
+        MaHV: id, MaCN: back % 9 === 0 ? (zoneOf[id] === 'Spa' ? 'CN04' : 'CN05') : members[id].home, Khu: zoneOf[id],
         ThoiGianVao: `${d(-back)}T${pad2(hour)}:${pad2(minute)}:00`,
         ThoiGianRa: `${d(-back)}T${pad2(Math.floor(outTotal / 60))}:${pad2(outTotal % 60)}:00`,
       });
@@ -136,9 +138,11 @@ export function buildPreviewState(nowNaive) {
   checkIns.push({ MaHV: 1101, MaCN: 'CN01', Khu: 'Gym', ThoiGianVao: `${today}T06:50:00`, ThoiGianRa: null });
   checkIns.push({ MaHV: 1103, MaCN: 'CN01', Khu: 'Gym', ThoiGianVao: `${today}T08:40:00`, ThoiGianRa: `${today}T09:20:00` });
 
-  // Cửa kiểm soát theo mẫu mã của seed: mã chi nhánh + chữ cái đầu của khu + số thứ tự (Gym có 2 cửa).
-  const gates = branches.flatMap((b) => [['G', 'Gym', 1], ['G', 'Gym', 2], ['Y', 'Yoga', 1], ['S', 'Spa', 1]].map(([letter, Khu, n]) => ({
-    MaCua: `${b.MaCN}${letter}${n}`, MaCN: b.MaCN, Khu, TrangThaiHoatDong: `${b.MaCN}${letter}${n}` === 'CN02S1' ? 'Ngừng' : 'Hoạt động',
+  // Cửa kiểm soát theo bố trí của seed: mã chi nhánh + chữ cái đầu của khu + số thứ tự; Gym 2 cửa, Yoga 1 cửa,
+  // Spa 1 cửa và chỉ ở chi nhánh số chẵn. Seed để mọi cửa Hoạt động; riêng CN02S1 được đặt Ngừng trong dữ liệu
+  // minh họa để có trường hợp cửa ngừng hoạt động.
+  const gates = branches.flatMap((b) => gatesForBranch(b.MaCN).map((g) => ({
+    MaCua: `${b.MaCN}${g.key}`, MaCN: b.MaCN, Khu: g.zone, TrangThaiHoatDong: `${b.MaCN}${g.key}` === 'CN02S1' ? 'Ngừng' : 'Hoạt động',
   })));
 
   // Hóa đơn: mỗi gói một hóa đơn, thêm vài hóa đơn sản phẩm

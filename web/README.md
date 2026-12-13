@@ -52,7 +52,7 @@ Mở `http://localhost:5173`. Preview Mode dùng dữ liệu minh họa nằm tr
 | Huấn luyện viên | NV0003 | Lịch dạy nhiều ngày tại FitLife Quận 1; hôm nay có năm buổi lúc 07, 08, 09, 11 và 13 giờ |
 | Huấn luyện viên | NV0008 | Lịch thưa tại FitLife Quận 5 (CN03), để xem ngày không có buổi |
 | Quản lý | Chọn chi nhánh, ví dụ FitLife Quận 1 (CN01) | 12 báo cáo; khung 18 giờ của CN01 có tỷ lệ lấp đầy trên 100%; điều chuyển nhân sự chỉ có ở tháng cách hôm nay khoảng 180 ngày |
-| Công cụ mô phỏng cửa kiểm soát | Mã cửa CN01G1, CN01G2, CN01Y1, CN01S1 | Mở từ menu tài khoản của huấn luyện viên hoặc quản lý. Hội viên 1001 vào được cửa Gym; 1004 chỉ vào được cửa Spa; CN02S1 đang ngừng |
+| Công cụ mô phỏng cửa kiểm soát | Mã cửa CN01G1, CN01G2, CN01Y1; cửa Spa CN04S1 | Mở từ menu tài khoản của huấn luyện viên hoặc quản lý. Chỉ chi nhánh số chẵn có cửa Spa (theo seed), CN01 không có CN01S1. Hội viên 1001 vào được cửa Gym; 1004 chỉ vào được cửa Spa, ví dụ CN04S1; CN02S1 đang ngừng |
 
 Dữ liệu minh họa bám theo ngày hiện tại của máy. Các buổi của NV0003 "hôm nay" chỉ ghi kết quả được sau giờ bắt đầu, nên trước 7 giờ sáng mọi yêu cầu ghi kết quả đều bị từ chối đúng như quy tắc.
 
@@ -141,7 +141,7 @@ Nếu muốn trang đăng nhập gợi ý sẵn vài mã khi trình diễn, khai
 | Hội viên | Một `MaHV` có trong dữ liệu seed của bạn. Chọn hội viên có gói PT còn buổi để xem đặt lịch; tra bằng công cụ SQL bạn vẫn dùng (extension mssql của VS Code) |
 | Huấn luyện viên | Một `MaHLV` xuất hiện trong báo cáo "Hiệu suất huấn luyện viên" của khu vực Quản lý trong ba tháng gần nhất. Mã không có trong báo cáo thì khai báo ở `DEMO_TRAINER_IDS` |
 | Quản lý | Danh sách chi nhánh lấy từ `usp_SoSanhDoanhThu`; chọn trong ô chọn |
-| Công cụ mô phỏng cửa kiểm soát | Tắt mặc định ở Database Mode; bật bằng `DEMO_TOOLS_ENABLED=true`. Mã cửa theo mẫu của `sql/05_seed/seed.sql`: mã chi nhánh, chữ cái đầu của tiện ích, số thứ tự (ví dụ `CN01G1`). Chi nhánh không có tiện ích đó thì Stored Procedure từ chối |
+| Công cụ mô phỏng cửa kiểm soát | Tắt mặc định ở Database Mode; bật bằng `DEMO_TOOLS_ENABLED=true`. Mã cửa theo mẫu của `sql/05_seed/seed.sql`: mã chi nhánh, chữ cái đầu của tiện ích, số thứ tự (ví dụ `CN01G1`). Theo seed, chỉ chi nhánh số chẵn có cửa Spa (ví dụ `CN04S1`); chi nhánh số lẻ không có cửa Spa và công cụ không đưa ra lựa chọn đó. Mã cửa không tồn tại thì Stored Procedure từ chối |
 
 Những việc cần tự kiểm tra trên máy cá nhân, theo thứ tự: `npm run db:check` không còn dòng `LỆCH` hay `LỖI`; ngày và giờ trên giao diện trùng với dữ liệu trong cơ sở dữ liệu (không lệch 7 giờ); đặt, đổi, hủy lịch và đánh giá trên một hội viên seed; ghi kết quả buổi tập sau khi check-in bằng công cụ cửa kiểm soát; hủy lịch HLV trước giờ bắt đầu và đối chiếu giữ chỗ; 12 báo cáo có số liệu khớp với kết quả chạy Stored Procedure trực tiếp. Danh sách đầy đủ: `docs/FINAL_VERIFICATION_REPORT.md`, mục 6.
 
