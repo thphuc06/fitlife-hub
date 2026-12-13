@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { client, previewApp } from './helpers.js';
+import { gatesForBranch } from '../src/services/gateLayout.js';
+import { buildPreviewState } from '../src/database/fixtures/previewData.js';
 
 // Đồng hồ cố định: 10:00 thứ Tư 09/12/2026.
 const lastCall = (spied, name) => spied.calls.filter((x) => x.name === name).at(-1);
@@ -27,14 +29,45 @@ test('tùy chọn: mẫu mã cửa của seed và danh bạ chi nhánh cho phiê
   assert.equal('selfOnly' in options, false);
 });
 
+// BE-4: sql/05_seed/seed.sql chỉ tạo cửa Spa ở chi nhánh số chẵn; chi nhánh số lẻ chỉ có G1, G2, Y1.
+test('BE-4: danh sách cửa theo từng chi nhánh khớp seed, chi nhánh số lẻ không có cửa Spa', async () => {
+  const { app } = previewApp();
+  const manager = await client(app);
+  await manager.signIn('manager', { branchId: 'CN01' });
+  const { branches } = (await manager.get('/api/demo/gate/options')).body.data;
+  const keysOf = (id) => branches.find((b) => b.id === id).gates.map((g) => g.key);
+  assert.deepEqual(keysOf('CN01'), ['G1', 'G2', 'Y1']);
+  assert.deepEqual(keysOf('CN02'), ['G1', 'G2', 'Y1', 'S1']);
+  assert.deepEqual(keysOf('CN04'), ['G1', 'G2', 'Y1', 'S1']);
+  for (const b of branches) {
+    const n = Number(b.id.slice(2));
+    assert.equal(keysOf(b.id).includes('S1'), n % 2 === 0, b.id);
+  }
+  assert.deepEqual(branches.find((b) => b.id === 'CN04').gates.at(-1), { key: 'S1', zone: 'Spa', number: 1 });
+});
+
+test('BE-4: cửa của dữ liệu minh họa theo cùng bố trí; mã chi nhánh sai mẫu không có cửa Spa', () => {
+  const state = buildPreviewState('2026-12-09T10:00:00');
+  const spaGates = state.gates.filter((g) => g.Khu === 'Spa').map((g) => g.MaCua);
+  assert.deepEqual(spaGates, ['CN02S1', 'CN04S1', 'CN06S1', 'CN08S1', 'CN10S1', 'CN12S1']);
+  assert.equal(state.gates.some((g) => g.MaCua === 'CN01S1'), false);
+  assert.equal(state.gates.length, 12 * 3 + 6);
+  assert.equal(state.gates.find((g) => g.MaCua === 'CN02S1').TrangThaiHoatDong, 'Ngừng');
+  assert.equal(state.gates.find((g) => g.MaCua === 'CN04S1').TrangThaiHoatDong, 'Hoạt động');
+  // Lượt check-in Spa của dữ liệu minh họa chỉ ở chi nhánh có cửa Spa.
+  assert.equal(state.checkIns.filter((c) => c.Khu === 'Spa').every((c) => Number(c.MaCN.slice(2)) % 2 === 0), true);
+  assert.deepEqual(gatesForBranch('cn99x').map((g) => g.key), ['G1', 'G2', 'Y1']);
+});
+
 test('check-in được chấp nhận khi gói còn hạn trùng khu của cửa; check-out đóng lượt đang mở; lịch sử của hội viên thấy lượt mới', async () => {
   const { app, spied } = previewApp();
   const operator = await client(app);
-  await operator.signIn('manager', { branchId: 'CN02' });
-  const opened = await operator.post('/api/demo/gate/check-in', { memberId: '1004', gateId: 'cn01s1' });
+  await operator.signIn('manager', { branchId: 'CN04' });
+  // CN04S1: cửa Spa đang hoạt động ở chi nhánh số chẵn; 1004 có gói Spa còn hạn.
+  const opened = await operator.post('/api/demo/gate/check-in', { memberId: '1004', gateId: 'cn04s1' });
   assert.equal(opened.status, 201);
-  assert.deepEqual(opened.body.data, { memberId: 1004, gateId: 'CN01S1', opened: true });
-  assert.deepEqual(lastCall(spied, 'usp_CheckIn').params, { MaHV: 1004, MaCua: 'CN01S1' });
+  assert.deepEqual(opened.body.data, { memberId: 1004, gateId: 'CN04S1', opened: true });
+  assert.deepEqual(lastCall(spied, 'usp_CheckIn').params, { MaHV: 1004, MaCua: 'CN04S1' });
 
   const member = await client(app);
   await member.signIn('member', { memberId: 1004 });
@@ -48,13 +81,40 @@ test('check-in bị từ chối: sai khu so với gói, cửa không tồn tại
   const { app } = previewApp();
   const c = await client(app);
   await c.signIn('trainer', { employeeId: 'NV0003' });
-  for (const body of [{ memberId: 1004, gateId: 'CN01G1' }, { memberId: 1004, gateId: 'CN99S1' }, { memberId: 1004, gateId: 'CN02S1' }, { memberId: 999999, gateId: 'CN01G1' }]) {
+  // CN01S1 không tồn tại theo seed (CN01 là chi nhánh số lẻ); CN02S1 ngừng hoạt động trong dữ liệu minh họa.
+  for (const body of [{ memberId: 1004, gateId: 'CN01G1' }, { memberId: 1004, gateId: 'CN99S1' }, { memberId: 1004, gateId: 'CN01S1' }, { memberId: 1004, gateId: 'CN02S1' }, { memberId: 999999, gateId: 'CN01G1' }]) {
     const res = await c.post('/api/demo/gate/check-in', body);
     assert.equal(res.status, 409, JSON.stringify(body));
     assert.equal(res.body.status, 'rejected');
     assert.match(res.body.message, /không trả về lý do cụ thể/);
     assert.equal(res.body.details.conditions.length, 2);
   }
+});
+
+test('BE-4: kịch bản demo cửa Spa: CN01S1 bị từ chối và không ghi lượt; CN04S1 hợp lệ; sai khu bị từ chối ở chi nhánh có Spa', async () => {
+  const { app, spied } = previewApp();
+  const c = await client(app);
+  await c.signIn('manager', { branchId: 'CN04' });
+  const member = await client(app);
+  await member.signIn('member', { memberId: 1004 });
+  const visitsBefore = (await member.get('/api/member/check-ins')).body.data.visits.length;
+
+  const missing = await c.post('/api/demo/gate/check-in', { memberId: 1004, gateId: 'CN01S1' });
+  assert.equal(missing.status, 409);
+  assert.equal(missing.body.status, 'rejected');
+  assert.deepEqual(lastCall(spied, 'usp_CheckIn').params, { MaHV: 1004, MaCua: 'CN01S1' });
+  assert.equal((await member.get('/api/member/check-ins')).body.data.visits.length, visitsBefore);
+
+  // Gói Gym của 1001 không cho vào cửa Spa; gói Spa của 1004 không cho vào cửa Gym, kể cả ở chi nhánh có Spa.
+  assert.equal((await c.post('/api/demo/gate/check-in', { memberId: 1001, gateId: 'CN04S1' })).status, 409);
+  assert.equal((await c.post('/api/demo/gate/check-in', { memberId: 1004, gateId: 'CN04G1' })).status, 409);
+
+  const ok = await c.post('/api/demo/gate/check-in', { memberId: 1004, gateId: 'CN04S1' });
+  assert.equal(ok.status, 201);
+  const visits = (await member.get('/api/member/check-ins')).body.data.visits;
+  assert.equal(visits.length, visitsBefore + 1);
+  assert.equal(visits[0].zone, 'Spa');
+  assert.equal(visits[0].branchName, 'FitLife Quận 7');
 });
 
 test('check-out: thành công một lần cho lượt đang mở, lần lặp lại bị từ chối', async () => {

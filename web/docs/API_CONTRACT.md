@@ -495,12 +495,12 @@ Công cụ đóng vai thiết bị quẹt thẻ tại cửa và ghi dữ liệu,
 
 | Endpoint | Body | Stored Procedure | Kết quả |
 |---|---|---|---|
-| `GET /api/demo/gate/options` | | Không gọi Stored Procedure riêng; dùng danh bạ chi nhánh | `defaultBranchId`, `branches`, `zones: [{ letter, name, gates }]`, `gateIdSource: "seed_pattern"` |
-| `POST /api/demo/gate/check-in` | `{ "memberId": 1004, "gateId": "CN01S1" }` | `usp_CheckIn @MaHV INT, @MaCua CHAR(6)` | `RETURN 0`: `201`, `{ memberId, gateId, opened: true }`. `RETURN 1`: `409 rejected` kèm `details.conditions` |
+| `GET /api/demo/gate/options` | | Không gọi Stored Procedure riêng; dùng danh bạ chi nhánh | `defaultBranchId`, `branches: [{ id, name, gates: [{ key, zone, number }] }]`, `zones: [{ letter, name, gates, branches }]`, `gateIdSource: "seed_pattern"` |
+| `POST /api/demo/gate/check-in` | `{ "memberId": 1004, "gateId": "CN04S1" }` | `usp_CheckIn @MaHV INT, @MaCua CHAR(6)` | `RETURN 0`: `201`, `{ memberId, gateId, opened: true }`. `RETURN 1`: `409 rejected` kèm `details.conditions` |
 | `POST /api/demo/gate/check-out` | `{ "memberId": 1004 }` | `usp_CheckOut @MaHV INT` | `RETURN 0`: `200`, `{ memberId, closed: true }`. `RETURN 1`: `409 rejected` |
 
 - Hội viên là đối tượng được ghi nhận, không phải người thực hiện: huấn luyện viên hoặc quản lý đóng vai người vận hành thiết bị và nhập mã hội viên trong body. Phiên hội viên không gọi được các endpoint này, và khu vực Hội viên không có chức năng tự check-in.
-- `gateId` phải khớp `^CN\d{2}[A-Z]\d$`. Website không đọc danh sách cửa từ cơ sở dữ liệu vì không có Stored Procedure nào trả danh sách này. Giao diện ghép mã theo mẫu của `sql/05_seed/seed.sql`: mã chi nhánh, chữ cái đầu của tiện ích (G, Y, S), số thứ tự (Gym có hai cửa, Yoga và Spa có một). Chi nhánh không có tiện ích tương ứng thì Stored Procedure từ chối.
+- `gateId` phải khớp `^CN\d{2}[A-Z]\d$`. Website không đọc danh sách cửa từ cơ sở dữ liệu vì không có Stored Procedure nào trả danh sách này. Giao diện ghép mã theo mẫu của `sql/05_seed/seed.sql`: mã chi nhánh, chữ cái đầu của tiện ích (G, Y, S), số thứ tự (Gym có hai cửa, Yoga và Spa có một). Theo seed, chỉ chi nhánh số chẵn có cửa Spa: `branches[].gates` của chi nhánh số lẻ không có `S1` và `zones[].branches` của Spa là `"even"`. Danh sách này chỉ là gợi ý; mã cửa không tồn tại hoặc cửa ngừng hoạt động vẫn được gửi tới `usp_CheckIn` và bị từ chối.
 - Hai Stored Procedure ghi thật vào `LUOT_CHECK_IN` và không hoàn tác được: chỉ dùng trên cơ sở dữ liệu cá nhân. Không có nhật ký thành công nào được tạo khi Stored Procedure từ chối.
 
 ## 7. Số đo hiệu năng trong phản hồi

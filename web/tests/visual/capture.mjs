@@ -327,7 +327,8 @@ const SCENARIOS = [
   {
     name: 'gate', viewports: ['desktop-1440', 'tablet-820', 'mobile-390'],
     run: async (page, vp) => {
-      await signInManager(page);
+      // Chi nhánh số chẵn: theo seed chỉ chi nhánh số chẵn có cửa Spa (BE-4).
+      await signInManager(page, 'CN04');
       await page.goto(`${BASE}/cong-cu-mo-phong/cua-kiem-soat`); await settle(page);
       await page.getByLabel('Mã hội viên').fill('1004');
       await page.getByRole('button', { name: 'Check-in' }).click(); await page.waitForTimeout(500);
