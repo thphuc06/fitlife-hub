@@ -112,7 +112,7 @@ BEGIN TRAN;
     EXEC @KetQuaKhoa = sp_getapplock @Resource = @Khoa, @LockMode = 'Exclusive', @LockOwner = 'Transaction', @LockTimeout = 5000;
     IF @KetQuaKhoa < 0                -- chờ quá 5 giây vẫn chưa lấy được khóa suất: không đặt, báo bận
     BEGIN
-        ROLLBACK;
+        COMMIT;                       -- chưa ghi gì; COMMIT (không ROLLBACK) để không hủy giao dịch của usp_DoiLichPT khi được gọi lồng
         RETURN 1;
     END
 
@@ -310,7 +310,7 @@ SET @TyLe = ISNULL((SELECT hg.TyLeGiamGia FROM HOI_VIEN hv JOIN HANG hg ON hg.Te
 DECLARE @Dong TABLE (STT TINYINT PRIMARY KEY, LoaiDong NVARCHAR(10), MaGoi CHAR(4), MaSP CHAR(5),
                      SoLuong INT, MaHLV CHAR(6), DonGia DECIMAL(12, 0), GiaTri DECIMAL(15, 0));
 INSERT @Dong (STT, LoaiDong, MaGoi, MaSP, SoLuong, MaHLV, DonGia)
-SELECT g.STT, g.LoaiDong, g.MaGoi, g.MaSP, g.SoLuong, g.MaHLV,
+SELECT g.STT, g.LoaiDong, g.MaGoi, g.MaSP, IIF(g.LoaiDong = N'Gói', 1, g.SoLuong), g.MaHLV,  -- mỗi dòng gói là đúng 1 gói (BR-BH-12)
        COALESCE(dm.GiaBanHienTai, sp.GiaBanHienTai)
 FROM   @Gio g
 LEFT JOIN DANH_MUC_GOI dm ON dm.MaGoi = g.MaGoi
@@ -856,6 +856,8 @@ CREATE OR ALTER PROCEDURE usp_NhapHang
     @MaCN Branch_IDs, @MaSP Product_IDs, @SoLuongNhap Quantities, @Nguong Quantities = 0
 AS
 SET NOCOUNT ON;
+IF @SoLuongNhap IS NULL OR @SoLuongNhap <= 0
+    THROW 50040, N'Số lượng nhập phải lớn hơn 0.', 1;
 UPDATE TON_KHO SET SoLuongTon = SoLuongTon + @SoLuongNhap
 WHERE  MaCN = @MaCN AND MaSP = @MaSP;
 IF @@ROWCOUNT = 0

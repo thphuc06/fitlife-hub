@@ -5,6 +5,10 @@
    Khóa chính có sẵn từ 01_create.sql; 4 chỉ mục UX_ (filtered unique) có sẵn từ 02_constraints.sql.
    Không tạo chỉ mục cho CA_LAM_VIEC (bảng nhỏ, PK đã có MaHLV đứng đầu).
    ===================================================================== */
+USE FitLifeHub;
+GO
+SET ANSI_NULLS ON;
+SET QUOTED_IDENTIFIER ON;   -- bắt buộc khi chạy bằng sqlcmd (chỉ mục lọc UX_); SSMS mặc định đã ON
 SET NOCOUNT ON;
 GO
 

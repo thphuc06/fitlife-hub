@@ -5,6 +5,10 @@
    Mọi thao tác ghi chạy trong giao dịch rồi ROLLBACK, dữ liệu không đổi.
    Chạy sau 02, 03, 06, 07. Kết quả: 1 bảng, chụp lại cho báo cáo.
    ===================================================================== */
+USE FitLifeHub;
+GO
+SET ANSI_NULLS ON;
+SET QUOTED_IDENTIFIER ON;   -- bắt buộc khi chạy bằng sqlcmd (chỉ mục lọc UX_); SSMS mặc định đã ON
 SET NOCOUNT ON;
 DECLARE @KQ TABLE (STT INT, VanDe NVARCHAR(10), KiemTra NVARCHAR(300), KetQua NVARCHAR(400));
 DECLARE @n INT;

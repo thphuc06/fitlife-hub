@@ -359,6 +359,15 @@ BEGIN
         ROLLBACK;
         THROW 51026, N'Buổi tập đã được đánh giá, không sửa lại đánh giá (BR-PT-29).', 1;
     END
+    -- (5) lịch đã đặt không được sửa gói, hội viên, HLV, chi nhánh, giờ, ngày (VĐ5: MaCN giữ đúng lúc đặt).
+    --     Muốn đổi thì hủy rồi đặt lại (usp_DoiLichPT). UPDATE() không đọc bảng nên không tốn thêm trang.
+    IF UPDATE(MaHD) OR UPDATE(STT) OR UPDATE(MaHV) OR UPDATE(MaHLV) OR UPDATE(MaCN)
+       OR UPDATE(GioBatDau) OR UPDATE(Thu) OR UPDATE(NgayTap) OR UPDATE(ThoiDiemDat)
+        IF EXISTS (SELECT 1 FROM deleted)
+        BEGIN
+            ROLLBACK;
+            THROW 51028, N'Không sửa thông tin cố định của lịch PT; hãy hủy và đặt lịch mới (BR-PT-13, RB-VL-03).', 1;
+        END
 END;
 GO
 
