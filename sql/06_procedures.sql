@@ -103,13 +103,18 @@ SET NOCOUNT, XACT_ABORT ON;
 DECLARE @Now DATETIME2(0) = SYSDATETIME(),
         @Thu TINYINT = DATEDIFF(DAY, '19000101', @NgayTap) % 7 + 2,
         @BatDau DATETIME2(0) = DATEADD(MINUTE, DATEDIFF(MINUTE, '00:00', @GioBatDau), CAST(@NgayTap AS DATETIME2(0))),
-        @MaHLV CHAR(6), @Khoa NVARCHAR(100);
+        @MaHLV CHAR(6), @Khoa NVARCHAR(100), @KetQuaKhoa INT;
 SET @MaLichHen = NULL;
 BEGIN TRAN;
     SELECT @MaHLV = MaHLVPhuTrach FROM GOI_PT_DA_MUA WITH (UPDLOCK)
     WHERE  MaHD = @MaHD AND STT = @STT;
     SET @Khoa = CONCAT(N'PT_', @MaHLV, N'_', CONVERT(CHAR(8), @NgayTap, 112), N'_', CONVERT(CHAR(5), @GioBatDau, 108));
-    EXEC sp_getapplock @Resource = @Khoa, @LockMode = 'Exclusive', @LockOwner = 'Transaction', @LockTimeout = 5000;
+    EXEC @KetQuaKhoa = sp_getapplock @Resource = @Khoa, @LockMode = 'Exclusive', @LockOwner = 'Transaction', @LockTimeout = 5000;
+    IF @KetQuaKhoa < 0                -- chờ quá 5 giây vẫn chưa lấy được khóa suất: không đặt, báo bận
+    BEGIN
+        ROLLBACK;
+        RETURN 1;
+    END
 
     INSERT INTO LICH_HEN_PT (MaHD, STT, MaHV, MaHLV, MaCN, GioBatDau, Thu, NgayTap,
                              ThoiDiemDat, TrangThai, GiuChoHLV)
