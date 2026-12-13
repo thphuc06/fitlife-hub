@@ -146,7 +146,8 @@ BEGIN CATCH
 END CATCH;
 
 /* 10. TC-09 (BR-PT-19): đổi trạng thái của lịch đã Đã hoàn thành */
-DECLARE @LHT INT = (SELECT TOP (1) MaLichHen FROM LICH_HEN_PT WHERE TrangThai = N'Đã hoàn thành' ORDER BY MaLichHen);
+DECLARE @LHT INT = (SELECT TOP (1) MaLichHen FROM LICH_HEN_PT WHERE TrangThai = N'Đã hoàn thành'
+                    AND DiemDanhGia IS NULL ORDER BY MaLichHen);   -- buổi chưa đánh giá, để CHECK đánh giá không chặn trước trigger
 BEGIN TRY
     BEGIN TRAN;
     UPDATE LICH_HEN_PT SET TrangThai = N'Vắng mặt' WHERE MaLichHen = @LHT;
