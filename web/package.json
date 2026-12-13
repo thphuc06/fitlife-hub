@@ -1,0 +1,34 @@
+{
+  "name": "fitlife-hub-web",
+  "version": "0.1.0",
+  "private": true,
+  "description": "FitLife Hub — Brand Website và ứng dụng nghiệp vụ gọi Stored Procedure (đồ án CSDL nâng cao, nhóm ADB.24C03.13)",
+  "type": "module",
+  "workspaces": [
+    "client",
+    "server"
+  ],
+  "engines": {
+    "node": "^20.19.0 || >=22.12.0"
+  },
+  "scripts": {
+    "dev": "concurrently -k -n server,client -c gray,red \"npm run dev -w server\" \"npm run dev -w client\"",
+    "dev:preview": "cross-env DATA_MODE=preview npm run dev",
+    "dev:lan": "concurrently -k -n server,client -c gray,red \"npm run dev -w server\" \"npm run dev -w client -- --host\"",
+    "build": "npm run build -w client",
+    "start": "npm run start -w server",
+    "start:preview": "cross-env DATA_MODE=preview npm run start -w server",
+    "test": "npm run test -w server && npm run test -w client",
+    "db:check": "npm run db:check -w server",
+    "shots": "node tests/visual/capture.mjs",
+    "contrast": "node tests/visual/card-contrast.mjs",
+    "taps": "node tests/visual/tap-targets.mjs",
+    "test:integration": "npm run test:integration -w server",
+    "sql:check": "node server/scripts/sql-source-check.js"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.0",
+    "cross-env": "^7.0.3",
+    "playwright-core": "^1.49.0"
+  }
+}

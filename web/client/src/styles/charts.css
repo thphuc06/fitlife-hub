@@ -1,0 +1,62 @@
+/* ---------- Biểu đồ: mảnh, một trục, lưới mờ; chữ dùng màu chữ, không dùng màu của chuỗi ---------- */
+.chart { margin: 0; display: grid; gap: var(--s-3); min-width: 0; }
+.chart__plot { position: relative; min-width: 0; touch-action: pan-y; }
+.chart__grid { stroke: var(--chart-grid); stroke-width: 1; }
+.chart__axis { stroke: var(--line-strong); stroke-width: 1; }
+.chart__tick { font-family: var(--font-body); font-size: 12px; fill: var(--ink-muted); font-variant-numeric: tabular-nums; }
+.chart__value { font-family: var(--font-body); font-size: 12px; font-weight: 600; fill: var(--ink); font-variant-numeric: tabular-nums; }
+.chart__reference { stroke: var(--ink-muted); stroke-width: 1.5; stroke-dasharray: 6 4; }
+.chart__reflabel { font-family: var(--font-body); font-size: 12px; font-weight: 500; fill: var(--ink-muted); }
+.chart__band { fill: var(--beige); opacity: 0.55; }
+.chart__hit { fill: transparent; cursor: default; }
+.chart__legend { display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-5); font-size: var(--text-supporting); color: var(--ink); }
+.chart__legend li { display: inline-flex; align-items: center; gap: var(--s-2); }
+.chart__swatch { width: 12px; height: 12px; border-radius: 2px; flex: none; }
+.chart__tip { position: absolute; top: 0; transform: translateX(-50%); z-index: 2; min-width: 168px; max-width: 240px; padding: var(--s-2) var(--s-3); background: var(--ink); color: #fff; border-radius: var(--r-control); font-size: var(--text-supporting); line-height: 1.45; pointer-events: none; box-shadow: 0 8px 22px -12px rgba(17, 17, 16, 0.6); }
+.chart__tiptitle { font-weight: 600; margin-bottom: 2px; }
+.chart__tiprow { display: flex; align-items: center; gap: var(--s-2); }
+.chart__tiprow span:not(.chart__swatch) { color: #D9D6CF; }
+.chart__tiprow strong { margin-left: auto; font-weight: 600; font-variant-numeric: tabular-nums; }
+.chart__tiprow--total { margin-top: 3px; padding-top: 3px; border-top: 1px solid #4A4844; }
+
+/* Thanh ngang xếp hạng */
+.barlist { display: grid; gap: var(--s-3); min-width: 0; }
+.barlist__row { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-1); }
+.barlist--ranked .barlist__row { grid-template-columns: 1.75rem minmax(0, 1fr); column-gap: var(--s-2); }
+.barlist__rank { grid-row: 1 / span 2; font-size: 1.25rem; color: var(--ink-muted); align-self: start; padding-top: 1px; }
+.barlist__label { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--s-2); min-width: 0; font-size: 0.9375rem; }
+.barlist__name { font-weight: 500; overflow-wrap: anywhere; }
+.barlist__sub { font-size: var(--text-supporting); color: var(--ink-muted); }
+.barlist__mark { font-size: 0.75rem; }
+.barlist__track { display: flex; align-items: center; gap: var(--s-2); min-width: 0; --valw: 7.5rem; }
+.barlist__bar { height: 12px; min-width: 2px; width: calc(var(--p) * (100% - var(--valw))); background: var(--chart-ink); border-radius: 0 4px 4px 0; }
+.barlist__row.is-marked .barlist__bar { background: var(--chart-accent); }
+.barlist__value { font-size: var(--text-supporting); font-weight: 600; white-space: nowrap; }
+@media (min-width: 720px) {
+  .barlist__row, .barlist--ranked .barlist__row { grid-template-columns: minmax(150px, 30%) minmax(0, 1fr); align-items: center; column-gap: var(--s-4); }
+  .barlist--ranked .barlist__row { grid-template-columns: 1.75rem minmax(150px, 30%) minmax(0, 1fr); }
+  .barlist__rank { grid-row: auto; align-self: center; padding-top: 0; }
+}
+
+/* Thanh chia phần */
+.sharebar { margin: 0; display: grid; gap: var(--s-4); }
+.sharebar__bar { display: flex; gap: 2px; height: 28px; }
+.sharebar__segment { min-width: 3px; }
+.sharebar__segment:first-child { border-radius: 4px 0 0 4px; }
+.sharebar__segment:last-child { border-radius: 0 4px 4px 0; }
+.sharebar__legend { display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-6); font-size: 0.9375rem; }
+.sharebar__legend li { display: flex; align-items: center; gap: var(--s-2); }
+.sharebar__name { font-weight: 600; }
+.sharebar__detail { color: var(--ink-muted); }
+
+/* Chuyển động nhẹ khi biểu đồ xuất hiện hoặc đổi bộ lọc: cột mọc từ đường gốc, thanh trượt từ trái. Chỉ chạy một lần mỗi lần dựng. */
+.chart__mark { transform-box: fill-box; transform-origin: 50% 100%; animation: mark-grow 420ms var(--ease) both; }
+@keyframes mark-grow { from { transform: scaleY(0.04); opacity: 0.35; } }
+.barlist__bar { transform-origin: 0 50%; animation: bar-slide 420ms var(--ease) both; }
+@keyframes bar-slide { from { transform: scaleX(0.04); opacity: 0.35; } }
+.sharebar__segment { animation: segment-in 360ms var(--ease) both; transition: filter 150ms var(--ease); }
+@keyframes segment-in { from { opacity: 0; } }
+.chart__tip { animation: tip-in 120ms var(--ease) both; }
+@keyframes tip-in { from { opacity: 0; transform: translateY(3px); } }
+
+.chart__refswatch { width: 22px; height: 0; border-top: 2px dashed var(--ink-muted); flex: none; }

@@ -1,0 +1,103 @@
+/*
+ * Membership Card. Ngoại lệ có chủ đích của quy tắc hạn chế gradient: gradient kim loại,
+ * vân xước và một vệt phản chiếu tĩnh. Không có phát sáng, không có chuyển động tự chạy.
+ * Tỷ lệ thẻ ID-1 (85,6 × 54 mm). Cỡ chữ theo bề rộng thẻ (đơn vị cqw) để thẻ đọc được ở mọi kích thước.
+ */
+.mcard {
+  --sheen-x: 0.62;
+  position: relative; isolation: isolate; overflow: hidden;
+  container-type: inline-size;
+  width: 100%; max-width: 460px; aspect-ratio: 85.6 / 54;
+  border-radius: 4.4% / 7%;
+  color: var(--mc-ink);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.55) inset,
+    0 0 0 1px var(--mc-edge) inset,
+    0 2px 3px rgba(17, 17, 16, 0.18),
+    0 22px 44px -22px rgba(17, 17, 16, 0.55);
+  user-select: none;
+}
+
+.mcard__metal, .mcard__grain, .mcard__sheen { position: absolute; inset: 0; z-index: -1; }
+.mcard__metal { background: var(--mc-metal); }
+
+/* Vân xước: nhiễu kéo dài theo phương ngang, giống bề mặt kim loại chải */
+.mcard__grain {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='380'%3E%3Cfilter id='b' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.006 0.85' numOctaves='2' seed='11'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 1.1 0 0 0 -0.34'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23b)'/%3E%3C/svg%3E");
+  background-size: 100% 100%;
+  mix-blend-mode: var(--mc-grain-blend, soft-light);
+  opacity: var(--mc-grain, 0.5);
+}
+
+/* Vệt phản chiếu nghiêng 12°, tĩnh; trên thiết bị có chuột, vị trí đi theo con trỏ */
+.mcard__sheen {
+  background: linear-gradient(102deg, transparent calc(var(--sheen-x) * 100% - 22%), var(--mc-sheen) calc(var(--sheen-x) * 100% - 4%), var(--mc-sheen-soft) calc(var(--sheen-x) * 100% + 5%), transparent calc(var(--sheen-x) * 100% + 20%));
+  transition: background 220ms var(--ease);
+}
+
+/* Dấu nhận diện dập nổi ở dải giữa thẻ, nằm giữa hàng trên và hàng dưới nên không đè lên chữ */
+.mcard__emboss { position: absolute; right: 8cqw; top: 50%; width: 21cqw; height: auto; transform: translateY(-46%); z-index: -1; opacity: var(--mc-emboss, 0.3); filter: drop-shadow(0 0.4cqw 0 var(--mc-emboss-shadow)) drop-shadow(0 -0.25cqw 0 var(--mc-emboss-light)); }
+.mcard__emboss path { fill: var(--mc-emboss-fill); }
+
+.mcard__content { position: absolute; inset: 0; padding: 7.2cqw 7.6cqw 6.6cqw; display: flex; flex-direction: column; justify-content: space-between; }
+.mcard__top, .mcard__bottom { display: flex; justify-content: space-between; gap: 4cqw; }
+.mcard__top { align-items: flex-start; }
+.mcard__bottom { align-items: flex-end; }
+
+.mcard__brand { display: inline-flex; align-items: center; gap: 1.8cqw; font-family: var(--font-display); font-weight: 700; font-size: 4.2cqw; letter-spacing: 0.06em; line-height: 1; }
+.mcard__brand .mark { width: 5.4cqw; height: auto; }
+.mcard__brand .mark__top { fill: var(--mc-mark); }
+.mcard__brand .mark__bottom { fill: currentColor; }
+
+.mcard__caption { display: block; font-family: var(--font-body); font-size: max(2.9cqw, 10.5px); font-weight: 500; line-height: 1.3; color: var(--mc-ink-soft); letter-spacing: 0.01em; }
+.mcard__tier { text-align: right; }
+.mcard__tier strong { display: block; font-family: var(--font-display); font-weight: 600; font-size: 9cqw; line-height: 1.02; letter-spacing: 0.08em; text-transform: uppercase; }
+
+.mcard__holder { min-width: 0; }
+.mcard__holder strong { display: block; font-family: var(--font-body); font-weight: 600; font-size: clamp(14px, 4.7cqw, 22px); line-height: 1.25; overflow-wrap: anywhere; }
+.mcard__points { text-align: right; flex: none; }
+.mcard__points strong { display: block; font-size: 9.6cqw; }
+
+/* ---------- Silver — Brushed Silver ---------- */
+.mcard--silver {
+  --mc-metal: linear-gradient(118deg, #F5F6F7 0%, #DDE1E5 24%, #B9C0C7 50%, #E2E6E9 72%, #C3C9D0 100%);
+  --mc-ink: #1E252C; --mc-ink-soft: #343D46; --mc-edge: rgba(133, 140, 148, 0.7); --mc-mark: #1E252C;
+  --mc-sheen: rgba(255, 255, 255, 0.62); --mc-sheen-soft: rgba(255, 255, 255, 0.16);
+  --mc-grain: 0.75; --mc-grain-blend: overlay;
+  --mc-emboss-fill: #C9CED4; --mc-emboss-shadow: rgba(110, 118, 127, 0.55); --mc-emboss-light: rgba(255, 255, 255, 0.9); --mc-emboss: 0.7;
+}
+
+/* ---------- Gold — Champagne Gold ---------- */
+.mcard--gold {
+  --mc-metal: linear-gradient(118deg, #F2DCA1 0%, #DDBF7F 26%, #C7A35E 52%, #ECD396 74%, #CDAA67 100%);
+  --mc-ink: #2E2210; --mc-ink-soft: #46361A; --mc-edge: rgba(148, 112, 57, 0.75); --mc-mark: #2E2210;
+  --mc-sheen: rgba(255, 248, 226, 0.6); --mc-sheen-soft: rgba(255, 248, 226, 0.14);
+  --mc-grain: 0.5; --mc-grain-blend: soft-light;
+  --mc-emboss-fill: #D3B06C; --mc-emboss-shadow: rgba(132, 98, 46, 0.6); --mc-emboss-light: rgba(255, 244, 210, 0.85); --mc-emboss: 0.75;
+}
+
+/* ---------- Platinum — Iridescent Titanium ---------- */
+.mcard--platinum {
+  --mc-metal:
+    linear-gradient(102deg, rgba(148, 144, 170, 0) 18%, rgba(148, 144, 170, 0.14) 40%, rgba(118, 132, 150, 0.11) 56%, rgba(148, 144, 170, 0) 78%),
+    linear-gradient(118deg, #272634 0%, #383647 30%, #464359 52%, #333141 74%, #2A2937 100%);
+  --mc-ink: #F4F1F9; --mc-ink-soft: #E4E0EE; --mc-edge: rgba(148, 144, 170, 0.55); --mc-mark: #B9B5CC;
+  --mc-sheen: rgba(214, 210, 232, 0.1); --mc-sheen-soft: rgba(214, 210, 232, 0.03);
+  --mc-grain: 0.26; --mc-grain-blend: soft-light;
+  --mc-emboss-fill: #44425A; --mc-emboss-shadow: rgba(18, 17, 26, 0.75); --mc-emboss-light: rgba(148, 144, 170, 0.6); --mc-emboss: 0.8;
+  box-shadow:
+    0 1px 0 rgba(214, 210, 232, 0.28) inset,
+    0 0 0 1px var(--mc-edge) inset,
+    0 2px 3px rgba(17, 17, 16, 0.3),
+    0 22px 44px -22px rgba(17, 17, 16, 0.75);
+}
+
+/* ---------- Hạng lạ: biến thể trung tính ---------- */
+.mcard--neutral {
+  --mc-metal: linear-gradient(118deg, #EFEDE7 0%, #DAD7CF 55%, #E6E3DB 100%);
+  --mc-ink: #242421; --mc-ink-soft: #46453F; --mc-edge: rgba(138, 135, 126, 0.6); --mc-mark: #242421;
+  --mc-sheen: rgba(255, 255, 255, 0.4); --mc-sheen-soft: rgba(255, 255, 255, 0.1);
+  --mc-grain: 0.3; --mc-emboss-fill: #DAD7CF; --mc-emboss-shadow: rgba(138, 135, 126, 0.6); --mc-emboss-light: rgba(255, 255, 255, 0.9); --mc-emboss: 0.7;
+}
+
+@media (prefers-reduced-motion: reduce) { .mcard__sheen { transition: none; } }
