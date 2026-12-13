@@ -23,6 +23,20 @@ Chạy trong SQL Server (SSMS) theo đúng thứ tự. Đo baseline **trước**
 
 `sql/09_measure.sql` gọi các stored procedure của từng kịch bản, xóa bộ đệm trước mỗi lần đo, chạy thao tác ghi trong giao dịch rồi ROLLBACK, và lưu logical reads, CPU, thời gian vào bảng `KQ_DO_HIEU_NANG`.
 
+## Chạy web demo
+
+Web gọi các Stored Procedure trong `sql/06_procedures.sql`, nên cần tạo database theo bảng trên (ít nhất bước 1–4; nên chạy cả 6–8). Cần Node.js 20.19+ hoặc 22.12+.
+
+```powershell
+cd web
+npm ci
+Copy-Item .env.example .env    # điền DB_PASSWORD, giữ DATA_MODE=database
+npm run db:check               # chỉ đọc; không được còn dòng LỆCH hoặc LỖI
+npm run dev                    # mở http://localhost:5173
+```
+
+Web đăng nhập SQL Server bằng SQL login qua TCP cổng 1433. SQL Server cài trên Windows mặc định chỉ bật Windows Authentication và tắt TCP: cách bật xem `web/README.md`, mục 3.0. Không có SQL Server thì chạy `npm run dev:preview` để xem giao diện bằng dữ liệu mẫu (có nhãn "Dữ liệu mẫu", không gọi CSDL).
+
 ## Cấu trúc thư mục
 
 ```

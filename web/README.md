@@ -6,7 +6,7 @@ Website gồm một Brand Website công khai và ba khu vực nghiệp vụ (H�
 
 Bản này là **bản bàn giao cuối đã tinh chỉnh giao diện**: trang chủ, trang Hạng thành viên, trang Đăng nhập, khu vực Hội viên, khu vực Huấn luyện viên, khu vực Quản lý (trang Tổng quan và 12 báo cáo trong bảy nhóm), công cụ mô phỏng cửa kiểm soát và Performance Inspector. Website gọi 27 Stored Procedure qua một cổng duy nhất ở backend; bản v2 bổ sung HLV hủy lịch bằng SP đã có trong danh mục, không thêm Stored Procedure mới. Bản v3 bổ sung Thu nhập PT của HLV bằng `usp_HoaHongPT` đã có, và phân cấp lại thanh điều hướng quản lý.
 
-Toàn bộ kiểm thử đã chạy là kiểm thử tầng web trên dữ liệu minh họa. **Chưa có lần chạy nào trên SQL Server thật**; các bước cần tự kiểm tra trên máy cá nhân nằm ở mục 3.5 và trong `docs/FINAL_VERIFICATION_REPORT.md`.
+Kiểm thử tự động (`npm test`) là kiểm thử tầng web trên dữ liệu minh họa. Ngày 13/12/2026, `npm run db:check` đã chạy trên SQL Server 2025 cài trên Windows (cơ sở dữ liệu tạo từ các script của nhóm): 20/20 Stored Procedure đọc đạt, không lệch hình dạng kết quả. Các Stored Procedure ghi chưa có kiểm thử tự động trên SQL Server thật; các bước cần tự kiểm tra nằm ở mục 3.5 và trong `docs/FINAL_VERIFICATION_REPORT.md`.
 
 | Tài liệu | Nội dung |
 |---|---|
@@ -26,7 +26,8 @@ Toàn bộ kiểm thử đã chạy là kiểm thử tầng web trên dữ liệ
 | Thành phần | Phiên bản | Ghi chú |
 |---|---|---|
 | Node.js | 20.19 trở lên, hoặc 22.12 trở lên | Yêu cầu của Vite 8. Bản Refined được xây dựng với Node 22.23 và npm 10.9 trên Linux; v2/v3 chạy test độc lập trên Node 22.16, v3 chưa build lại do cache thiếu dependency. Kiểm tra bằng `node -v` |
-| Docker Desktop | Bản cho Apple Silicon | Chỉ cần cho Database Mode. Bật Rosetta trong Settings |
+| SQL Server | 2022 trở lên | Chỉ cần cho Database Mode. Windows: dùng bản cài sẵn (mục 3.0). macOS: chạy trong Docker (mục 3.1) |
+| Docker Desktop | Bản cho Apple Silicon | Chỉ cần cho Database Mode trên macOS. Bật Rosetta trong Settings |
 | Google Chrome | Bất kỳ bản mới | Chỉ cần khi chạy `npm run shots` và `npm run contrast` |
 
 Preview Mode không cần SQL Server và không cần Docker.
@@ -60,13 +61,35 @@ Bản v3: đăng nhập HLV NV0003, chọn **Thu nhập PT** trên thanh điều
 
 Preview Mode chỉ để xem giao diện. Kết quả ở chế độ này không phải bằng chứng kiểm thử nghiệp vụ SQL Server, và thời gian xử lý ở chế độ này không phải số đo hiệu năng.
 
-## 3. Chạy ở Database Mode trên MacBook Air M3
+## 3. Chạy ở Database Mode
 
 Database Mode là chế độ chính thức. Khi SQL Server lỗi hoặc thiếu cấu hình, ứng dụng báo lỗi rõ ràng và không tự chuyển sang dữ liệu minh họa.
 
 Chỉ dùng SQL Server cá nhân trên máy của bạn. Không trỏ `.env` tới cơ sở dữ liệu của thành viên khác hoặc cơ sở dữ liệu dùng chung của nhóm.
 
-### 3.1. SQL Server 2022 trong Docker
+Windows: làm mục 3.0 rồi chuyển sang 3.3. macOS (MacBook Air M3): làm mục 3.1 và 3.2 rồi chuyển sang 3.3.
+
+### 3.0. Windows: SQL Server cài sẵn
+
+Website chỉ đăng nhập SQL Server bằng **SQL login** (tên đăng nhập và mật khẩu) qua **TCP**, không dùng Windows Authentication. Bản SQL Server cài mặc định trên Windows thường chỉ bật Windows Authentication và tắt TCP, nên cần cấu hình một lần:
+
+1. **Bật SQL login.** Trong SSMS, ở Object Explorer, chuột phải vào nút server trên cùng (ví dụ `localhost (SQL Server 17...)`), chọn **Properties**, sang trang **Security**, chọn **SQL Server and Windows Authentication mode**, bấm OK.
+2. **Đặt mật khẩu và bật `sa`.** Bấm New Query, chạy:
+   ```sql
+   ALTER LOGIN sa WITH PASSWORD = '<mật khẩu đủ mạnh>';
+   ALTER LOGIN sa ENABLE;
+   ```
+3. **Bật TCP ở cổng 1433.** Mở SQL Server Configuration Manager: nhấn Win + R, gõ `SQLServerManager17.msc` (SQL Server 2025; bản 2022 là `SQLServerManager16.msc`). Vào **SQL Server Network Configuration** → **Protocols for MSSQLSERVER**. Không nhầm với mục "SQL Native Client"/"Client Protocols", đó là cấu hình phía client. Chuột phải **TCP/IP** → **Enable**. Chuột phải **TCP/IP** → **Properties** → tab **IP Addresses** → mục **IPAll**: xóa trống `TCP Dynamic Ports`, đặt `TCP Port` = `1433`.
+4. **Khởi động lại dịch vụ.** Trong Configuration Manager: **SQL Server Services** → chuột phải **SQL Server (MSSQLSERVER)** → **Restart**.
+5. **Kiểm tra** trong PowerShell: `Test-NetConnection 127.0.0.1 -Port 1433` phải ra `TcpTestSucceeded : True`.
+
+Instance có tên (ví dụ `SQLEXPRESS`) làm tương tự ở mục Protocols của instance đó. Sau khi đặt IPAll cổng 1433, giữ `DB_SERVER=localhost` và `DB_PORT=1433`.
+
+SQL Server cài trên Windows dùng múi giờ của máy, nên không cần làm mục 3.2.
+
+Nếu đã tạo cơ sở dữ liệu FitLifeHub bằng SSMS theo `README.md` ở thư mục gốc thì không cần tạo lại. Lưu ý: `sql/05_seed/seed.sql` sinh dữ liệu tính theo ngày chạy seed. Nếu seed đã chạy từ lâu, những phần phụ thuộc "hôm nay" sẽ thiếu dữ liệu, ví dụ lịch dạy hôm nay, buổi hoàn thành trong 7 ngày để đánh giá, check-in trong ngày. Muốn có dữ liệu mới thì chạy lại các script theo thứ tự trong `README.md` gốc; `01_create.sql` xóa và tạo lại toàn bộ database.
+
+### 3.1. macOS: SQL Server 2022 trong Docker
 
 Image `mcr.microsoft.com/mssql/server:2022-latest` chỉ có bản amd64. Trên Apple Silicon, image chạy qua giả lập Rosetta của Docker Desktop: vào Settings, bật "Use Rosetta for x86_64/amd64 emulation on Apple Silicon". Nếu máy chưa có Rosetta 2: `softwareupdate --install-rosetta`.
 
@@ -116,7 +139,8 @@ docker exec -it fitlife-sql /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -C 
 
 ```bash
 cd web
-cp .env.example .env
+npm ci                         # lần đầu, hoặc khi package-lock.json thay đổi
+cp .env.example .env           # PowerShell: Copy-Item .env.example .env
 ```
 
 Mở `.env`, điền `DB_PASSWORD` và kiểm tra `DB_SERVER`, `DB_PORT`, `DB_NAME`, `DB_USER`. Giữ `DATA_MODE=database`. File `.env` đã nằm trong `.gitignore`.
@@ -127,6 +151,16 @@ npm run dev
 ```
 
 `npm run db:check` chỉ đọc. Lệnh kiểm tra cấu hình, kết nối, đồng hồ và múi giờ, rồi gọi các Stored Procedure đọc đại diện và đối chiếu tên cột của từng result set với hình dạng giao diện đang dùng. Mỗi dòng kết quả là `đạt`, `LỆCH`, `LỖI` hoặc `bỏ qua`. Để lệnh kiểm tra cả nhóm Stored Procedure của hội viên và huấn luyện viên, điền `DB_CHECK_MEMBER_ID` và `DB_CHECK_TRAINER_ID` trong `.env`.
+
+Khi trình diễn, thường bật thêm trong `.env`: `DEMO_TOOLS_ENABLED=true` (công cụ mô phỏng cửa kiểm soát), `INSPECTOR_ENABLED=true` (Performance Inspector), và khai báo mã gợi ý trong `DEMO_SAMPLE_MEMBERS`, `DEMO_SAMPLE_TRAINERS`. Sửa `.env` xong phải dừng (`Ctrl + C`) rồi chạy lại `npm run dev`.
+
+Lỗi thường gặp khi kết nối:
+
+| Thông báo | Nguyên nhân | Cách xử lý |
+|---|---|---|
+| Không kết nối được tới `localhost:1433`, hết thời gian chờ | TCP chưa bật hoặc chưa ở cổng 1433 | Mục 3.0, bước 3 và 4 (Windows) hoặc kiểm tra container đang chạy (macOS) |
+| `Login failed for user 'sa'` | Sai mật khẩu, `sa` đang tắt, hoặc server chỉ cho Windows Authentication | Mục 3.0, bước 1 và 2 |
+| Dòng `LỆCH` trong `db:check` | Stored Procedure trong cơ sở dữ liệu khác bản `sql/06_procedures.sql` | Chạy lại `sql/06_procedures.sql` |
 
 Mở `http://localhost:5173`, bấm "Đăng nhập", chọn loại tài khoản và nhập mã.
 
@@ -187,14 +221,14 @@ Chỉ chạy ứng dụng trên máy cá nhân hoặc mạng nội bộ tin cậ
 
 ## 6. Mở trên điện thoại hoặc iPad trong mạng nội bộ
 
-Mac và thiết bị cùng một mạng Wi-Fi tin cậy (không dùng Wi-Fi công cộng).
+Máy chạy web và thiết bị cùng một mạng Wi-Fi tin cậy (không dùng Wi-Fi công cộng).
 
 ```bash
 npm run dev:lan
-ipconfig getifaddr en0
+ipconfig getifaddr en0     # macOS; Windows: ipconfig, xem dòng IPv4 Address
 ```
 
-Lệnh thứ hai in địa chỉ IP của Mac. Trên thiết bị, mở `http://<địa chỉ IP>:5173`. Nếu macOS hỏi quyền nhận kết nối đến cho Node, chọn Allow.
+Lệnh thứ hai in địa chỉ IP của máy. Trên thiết bị, mở `http://<địa chỉ IP>:5173`. Nếu hệ điều hành hỏi quyền nhận kết nối đến cho Node (macOS) hoặc Windows Firewall hỏi, chọn cho phép ở mạng riêng (Private).
 
 Cách khác, dùng bản đã build: đặt `SERVER_HOST=0.0.0.0` trong `.env`, chạy `npm run build` rồi `npm start`, mở `http://<địa chỉ IP>:4000`.
 
